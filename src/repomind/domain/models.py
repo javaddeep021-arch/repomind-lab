@@ -1,0 +1,32 @@
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class SourceFile:
+    path: Path
+    language: str
+    line_count: int
+
+
+@dataclass(frozen=True)
+class Dependency:
+    source: str
+    target: str
+    kind: str = "import"
+
+
+@dataclass(frozen=True)
+class Finding:
+    rule_id: str
+    message: str
+    file_path: str
+    line: int | None = None
+    severity: str = "info"
+
+
+@dataclass
+class AnalysisResult:
+    files: list[SourceFile] = field(default_factory=list)
+    dependencies: list[Dependency] = field(default_factory=list)
+    findings: list[Finding] = field(default_factory=list)
