@@ -46,3 +46,25 @@ def test_cli_returns_clear_error_for_invalid_architecture_config(tmp_path, monke
     output = capsys.readouterr().out
     assert output.startswith("error:")
     assert "'architecture.layers' must be a non-empty list" in output
+
+
+
+def test_repository_analysis_collects_function_complexity(tmp_path):
+    from repomind.application.use_cases.analyze_repository import analyze_repository
+
+    (tmp_path / "sample.py").write_text(
+        "def plain():\n"
+        "    return 1\n\n"
+        "def branch(flag):\n"
+        "    if flag:\n"
+        "        return 1\n"
+        "    return 0\n",
+        encoding="utf-8",
+    )
+
+    result = analyze_repository(tmp_path)
+
+    assert [(item.name, item.score) for item in result.complexity] == [
+        ("plain", 1),
+        ("branch", 2),
+    ]

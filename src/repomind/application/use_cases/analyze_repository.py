@@ -8,6 +8,7 @@ from repomind.analysis.dependencies import (
 from repomind.analysis.module_metrics import calculate_module_metrics
 from repomind.domain.models import AnalysisResult
 from repomind.infrastructure.filesystem.scanner import scan_repository
+from repomind.infrastructure.python_ast.complexity_analyzer import analyze_python_complexity
 from repomind.infrastructure.python_ast.import_analyzer import analyze_python_imports
 from repomind.infrastructure.python_ast.symbol_analyzer import analyze_python_symbols
 
@@ -25,4 +26,5 @@ def analyze_repository(root: str | Path) -> AnalysisResult:
     result.findings.extend(check_architecture_rules(internal, load_architecture_layers(resolved_root)))
     result.symbols.extend(analyze_python_symbols(resolved_root, result.files))
     result.module_metrics.extend(calculate_module_metrics(result.files, internal))
+    result.complexity.extend(analyze_python_complexity(resolved_root, result.files))
     return result
