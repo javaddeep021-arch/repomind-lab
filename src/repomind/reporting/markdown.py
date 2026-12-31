@@ -12,6 +12,7 @@ def render_markdown_report(result: AnalysisResult, root: str | Path) -> str:
     total_lines = sum(item.line_count for item in result.files)
     internal = [item for item in result.dependencies if item.kind == "internal-python-import"]
     findings = sorted(result.findings, key=lambda item: (item.file_path, item.line or 0, item.rule_id))
+    symbols = sorted(result.symbols, key=lambda item: (item.file_path, item.line, item.kind, item.name))
 
     lines = [
         "# RepoMind analysis report",
@@ -20,6 +21,7 @@ def render_markdown_report(result: AnalysisResult, root: str | Path) -> str:
         f"**Source files:** {len(result.files)}",
         f"**Total lines:** {total_lines}",
         f"**Internal dependencies:** {len(internal)}",
+        f"**Python symbols:** {len(symbols)}",
         f"**Findings:** {len(findings)}",
         "",
         "## Languages",
@@ -29,6 +31,17 @@ def render_markdown_report(result: AnalysisResult, root: str | Path) -> str:
         lines.extend(f"- **{name}:** {count} file(s)" for name, count in sorted(languages.items()))
     else:
         lines.append("- No supported source files found.")
+
+    lines.extend(["", "## Python symbols", ""])
+    if symbols:
+        for symbol in symbols:
+            parent = f" (inside `{symbol.parent}`)" if symbol.parent else ""
+            lines.append(
+                f"- **{symbol.kind}** `{symbol.name}` — `{symbol.file_path}:{symbol.line}`"
+                f" (ends at line {symbol.end_line}){parent}"
+            )
+    else:
+        lines.append("No Python classes or functions detected.")
 
     lines.extend(["", "## Findings", ""])
     if findings:

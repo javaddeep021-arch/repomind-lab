@@ -7,6 +7,7 @@ from repomind.analysis.dependencies import (
 from repomind.domain.models import AnalysisResult
 from repomind.infrastructure.filesystem.scanner import scan_repository
 from repomind.infrastructure.python_ast.import_analyzer import analyze_python_imports
+from repomind.infrastructure.python_ast.symbol_analyzer import analyze_python_symbols
 
 
 def analyze_repository(root: str | Path) -> AnalysisResult:
@@ -19,4 +20,5 @@ def analyze_repository(root: str | Path) -> AnalysisResult:
     result.dependencies.extend(internal)
     result.findings.extend(findings)
     result.findings.extend(find_circular_dependencies(internal))
+    result.symbols.extend(analyze_python_symbols(resolved_root, result.files))
     return result

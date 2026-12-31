@@ -1,8 +1,8 @@
 # RepoMind
 
-A lightweight, local-first tool for inspecting source-code repositories. It discovers source files, identifies languages, counts lines, and extracts and resolves Python import dependencies.
+A lightweight, local-first tool for inspecting source-code repositories. It discovers source files, identifies languages, counts lines, and extracts Python symbols and import dependencies.
 
-## Status: 0.4.0 — Markdown reporting
+## Status: 0.5.0 — Python symbol inventory
 
 Implemented:
 - Source-file discovery with configurable excluded directories.
@@ -10,10 +10,11 @@ Implemented:
 - Python import extraction using the standard-library AST parser.
 - Resolution of imports that point to modules inside the scanned repository.
 - Circular dependency detection using strongly connected components.
+- Extraction of Python classes, functions, async functions, and methods with source locations.
 - Dependency graph export in Graphviz DOT format.
 - Syntax-error findings with file and line information.
 - Text, JSON, and Markdown command-line reports.
-- Unit tests for scanning, import extraction, dependency resolution, cycle detection, graph export, and Markdown reporting.
+- Unit tests for scanning, imports, symbol extraction, dependency resolution, cycle detection, graph export, and Markdown reporting.
 
 Planned:
 - Configurable architecture boundary rules.
@@ -38,7 +39,7 @@ Analyze a repository:
 
     repomind analyze .
 
-Print a JSON report:
+Print a JSON report including symbols:
 
     repomind analyze . --json
 
@@ -54,7 +55,7 @@ The DOT file can be rendered with Graphviz:
 
     dot -Tpng reports/dependencies.dot -o reports/dependencies.png
 
-The JSON report includes discovered files, raw Python imports, resolved internal dependencies, and findings. The Markdown report provides a readable summary of languages, findings, and internal dependencies.
+Python source is inspected with the standard-library AST parser. RepoMind never imports or executes scanned project code.
 
 ## Tests
 

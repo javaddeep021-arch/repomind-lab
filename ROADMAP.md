@@ -14,7 +14,7 @@ This roadmap is provisional and will be refined as the project is tested on real
 ## Milestone 0.2 — Code structure insights
 
 - [x] Parse Python files with the standard-library AST.
-- [ ] Extract modules, classes, and functions as structured symbols.
+- [x] Extract classes, functions, and methods as structured symbols.
 - [x] Extract imports and resolve internal import relationships.
 - [x] Identify circular dependencies.
 - [x] Add deterministic JSON dependency graph output.

@@ -53,6 +53,12 @@ def main() -> int:
                 {"path": item.path.as_posix(), "language": item.language, "line_count": item.line_count}
                 for item in result.files
             ],
+            "symbols": [
+                {"name": item.name, "kind": item.kind, "file_path": item.file_path,
+                 "line": item.line, "end_line": item.end_line, "parent": item.parent}
+                for item in result.symbols
+            ],
+            "symbol_count": len(result.symbols),
             "dependencies": [
                 {"source": item.source, "target": item.target, "kind": item.kind}
                 for item in result.dependencies
@@ -72,6 +78,7 @@ def main() -> int:
     print(f"Total lines:  {total_lines}")
     for language, count in sorted(languages.items()):
         print(f"  {language}: {count} file(s)")
+    print(f"Python symbols: {len(result.symbols)}")
     print(f"Python imports: {len(raw_imports)}")
     print(f"Internal dependencies: {len(internal)}")
     print(f"Findings: {len(result.findings)}")

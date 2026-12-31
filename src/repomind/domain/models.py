@@ -17,6 +17,16 @@ class Dependency:
 
 
 @dataclass(frozen=True)
+class Symbol:
+    name: str
+    kind: str
+    file_path: str
+    line: int
+    end_line: int
+    parent: str | None = None
+
+
+@dataclass(frozen=True)
 class Finding:
     rule_id: str
     message: str
@@ -30,3 +40,4 @@ class AnalysisResult:
     files: list[SourceFile] = field(default_factory=list)
     dependencies: list[Dependency] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
+    symbols: list[Symbol] = field(default_factory=list)
