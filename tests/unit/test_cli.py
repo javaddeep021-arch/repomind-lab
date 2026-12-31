@@ -33,3 +33,16 @@ def test_cli_writes_markdown_report(tmp_path, monkeypatch, capsys):
     assert "# RepoMind analysis report" in output.read_text(encoding="utf-8")
     assert "**Source files:** 1" in output.read_text(encoding="utf-8")
     assert "Markdown report written to:" in capsys.readouterr().out
+
+
+def test_cli_returns_clear_error_for_invalid_architecture_config(tmp_path, monkeypatch, capsys):
+    (tmp_path / "sample.py").write_text("value = 1\n", encoding="utf-8")
+    (tmp_path / "repomind.json").write_text(
+        '{"architecture": {"layers": []}}', encoding="utf-8"
+    )
+    monkeypatch.setattr("sys.argv", ["repomind", "analyze", str(tmp_path)])
+
+    assert main() == 2
+    output = capsys.readouterr().out
+    assert output.startswith("error:")
+    assert "'architecture.layers' must be a non-empty list" in output

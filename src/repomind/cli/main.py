@@ -20,7 +20,7 @@ def main() -> int:
 
     try:
         result = analyze_repository(Path(args.path))
-    except (FileNotFoundError, NotADirectoryError) as error:
+    except (FileNotFoundError, NotADirectoryError, ValueError) as error:
         print(f"error: {error}")
         return 2
 

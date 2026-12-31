@@ -37,3 +37,25 @@ def test_loads_layer_order_from_json(tmp_path):
 
 def test_missing_config_disables_architecture_rules(tmp_path):
     assert load_architecture_layers(tmp_path) is None
+
+
+def test_rejects_duplicate_architecture_layers(tmp_path):
+    (tmp_path / "repomind.json").write_text(
+        '{"architecture": {"layers": ["domain", "domain"]}}', encoding="utf-8"
+    )
+    try:
+        load_architecture_layers(tmp_path)
+    except ValueError as error:
+        assert "must be unique" in str(error)
+    else:
+        raise AssertionError("Expected invalid duplicate layers to be rejected")
+
+
+def test_rejects_non_object_architecture_config(tmp_path):
+    (tmp_path / "repomind.json").write_text("[]", encoding="utf-8")
+    try:
+        load_architecture_layers(tmp_path)
+    except ValueError as error:
+        assert "'architecture' must be a JSON object" in str(error)
+    else:
+        raise AssertionError("Expected invalid architecture config to be rejected")

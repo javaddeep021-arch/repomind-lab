@@ -2,7 +2,7 @@
 
 A lightweight, local-first tool for inspecting source-code repositories. It discovers source files, identifies languages, counts lines, and extracts Python symbols, import dependencies, module-coupling metrics, and configurable architecture-rule violations.
 
-## Status: 0.7.0 — Architecture Rules Engine
+## Status: 0.7.1 — Architecture Rules Engine hardening
 
 Implemented:
 - Source-file discovery with configurable excluded directories.
@@ -12,7 +12,7 @@ Implemented:
 - Circular dependency detection using strongly connected components.
 - Extraction of Python classes, functions, async functions, and methods with source locations.
 - Per-module fan-in and fan-out metrics based on unique internal Python dependencies.
-- Configurable architecture dependency-direction checks.
+- Configurable architecture dependency-direction checks. Invalid configuration is reported as a clear CLI error.
 - Dependency graph export in Graphviz DOT format.
 - Syntax-error findings with file and line information.
 - Text, JSON, and Markdown command-line reports.
