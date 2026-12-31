@@ -1,5 +1,9 @@
 from pathlib import Path
 
+from repomind.analysis.dependencies import (
+    find_circular_dependencies,
+    resolve_internal_dependencies,
+)
 from repomind.domain.models import AnalysisResult
 from repomind.infrastructure.filesystem.scanner import scan_repository
 from repomind.infrastructure.python_ast.import_analyzer import analyze_python_imports
@@ -10,6 +14,9 @@ def analyze_repository(root: str | Path) -> AnalysisResult:
     resolved_root = Path(root).expanduser().resolve()
     result = scan_repository(resolved_root)
     dependencies, findings = analyze_python_imports(resolved_root, result.files)
+    internal = resolve_internal_dependencies(result.files, dependencies)
     result.dependencies.extend(dependencies)
+    result.dependencies.extend(internal)
     result.findings.extend(findings)
+    result.findings.extend(find_circular_dependencies(internal))
     return result

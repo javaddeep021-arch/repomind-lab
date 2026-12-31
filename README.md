@@ -1,22 +1,25 @@
 # RepoMind
 
-A lightweight, local-first tool for inspecting source-code repositories. It discovers source files, identifies languages, counts lines, and extracts Python import dependencies.
+A lightweight, local-first tool for inspecting source-code repositories. It discovers source files, identifies languages, counts lines, and extracts and resolves Python import dependencies.
 
-## Status: 0.1.0 — early development
+## Status: 0.3.0 — dependency graph export
 
 Implemented:
 - Source-file discovery with configurable excluded directories.
 - Language identification and line counting.
 - Python import extraction using the standard-library AST parser.
+- Resolution of imports that point to modules inside the scanned repository.
+- Circular dependency detection using strongly connected components.
+- Dependency graph export in Graphviz DOT format.
 - Syntax-error findings with file and line information.
 - Text and JSON command-line reports.
-- Unit tests for scanning, import extraction, and safe analysis.
+- Unit tests for scanning, import extraction, dependency resolution, cycle detection, and graph export.
 
 Planned:
-- Resolve imports to internal repository modules.
-- Build dependency graphs and detect circular imports.
-- Add configurable architecture rules.
-- Generate Markdown reports and optional Git history insights.
+- Configurable architecture boundary rules.
+- Markdown reports and graph visualization integration.
+- Optional Git history insights.
+- Improved package and namespace-package resolution.
 
 ## Requirements
 
@@ -30,10 +33,23 @@ Python 3.10 or newer.
 
 ## Usage
 
+Analyze a repository:
+
     repomind analyze .
+
+Print a JSON report:
+
     repomind analyze . --json
 
-The JSON report includes discovered files, Python imports, and findings.
+Export the internal dependency graph:
+
+    repomind analyze . --graph-dot reports/dependencies.dot
+
+The DOT file can be rendered with Graphviz:
+
+    dot -Tpng reports/dependencies.dot -o reports/dependencies.png
+
+The JSON report includes discovered files, raw Python imports, resolved internal dependencies, and findings.
 
 ## Tests
 
@@ -42,7 +58,7 @@ The JSON report includes discovered files, Python imports, and findings.
 ## Principles
 
 - Local-first: source code stays on the user's machine.
-- Read-only: analysis does not modify scanned repositories.
+- Read-only analysis: scanned source files are never modified. Graph export writes only to the explicitly requested output path.
 - Safe parsing: Python source is parsed, never imported or executed.
 - Small core: no runtime third-party dependencies.
 - Testable: filesystem and analysis behavior are covered by unit tests.
