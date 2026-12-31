@@ -59,6 +59,10 @@ def main() -> int:
                 for item in result.symbols
             ],
             "symbol_count": len(result.symbols),
+            "module_metrics": [
+                {"file_path": item.file_path, "fan_in": item.fan_in, "fan_out": item.fan_out}
+                for item in result.module_metrics
+            ],
             "dependencies": [
                 {"source": item.source, "target": item.target, "kind": item.kind}
                 for item in result.dependencies
@@ -79,6 +83,7 @@ def main() -> int:
     for language, count in sorted(languages.items()):
         print(f"  {language}: {count} file(s)")
     print(f"Python symbols: {len(result.symbols)}")
+    print(f"Python modules measured: {len(result.module_metrics)}")
     print(f"Python imports: {len(raw_imports)}")
     print(f"Internal dependencies: {len(internal)}")
     print(f"Findings: {len(result.findings)}")

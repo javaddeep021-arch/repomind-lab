@@ -13,6 +13,7 @@ def render_markdown_report(result: AnalysisResult, root: str | Path) -> str:
     internal = [item for item in result.dependencies if item.kind == "internal-python-import"]
     findings = sorted(result.findings, key=lambda item: (item.file_path, item.line or 0, item.rule_id))
     symbols = sorted(result.symbols, key=lambda item: (item.file_path, item.line, item.kind, item.name))
+    metrics = sorted(result.module_metrics, key=lambda item: item.file_path)
 
     lines = [
         "# RepoMind analysis report",
@@ -22,6 +23,7 @@ def render_markdown_report(result: AnalysisResult, root: str | Path) -> str:
         f"**Total lines:** {total_lines}",
         f"**Internal dependencies:** {len(internal)}",
         f"**Python symbols:** {len(symbols)}",
+        f"**Python modules measured:** {len(metrics)}",
         f"**Findings:** {len(findings)}",
         "",
         "## Languages",
@@ -31,6 +33,19 @@ def render_markdown_report(result: AnalysisResult, root: str | Path) -> str:
         lines.extend(f"- **{name}:** {count} file(s)" for name, count in sorted(languages.items()))
     else:
         lines.append("- No supported source files found.")
+
+    lines.extend(["", "## Module coupling", ""])
+    if metrics:
+        lines.extend([
+            "| Python file | Fan-in | Fan-out |",
+            "|---|---:|---:|",
+        ])
+        lines.extend(
+            f"| `{item.file_path}` | {item.fan_in} | {item.fan_out} |"
+            for item in metrics
+        )
+    else:
+        lines.append("No Python modules measured.")
 
     lines.extend(["", "## Python symbols", ""])
     if symbols:

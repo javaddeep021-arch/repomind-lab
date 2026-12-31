@@ -22,6 +22,7 @@ This roadmap is provisional and will be refined as the project is tested on real
 ## Milestone 0.3 — Architecture checks
 
 - [x] Detect circular dependency components.
+- [x] Calculate per-module fan-in and fan-out from unique internal dependencies.
 - [ ] Add configurable architecture boundary rules.
 - [ ] Detect dependency direction violations.
 - [ ] Report oversized modules and highly connected components.

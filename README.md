@@ -1,8 +1,8 @@
 # RepoMind
 
-A lightweight, local-first tool for inspecting source-code repositories. It discovers source files, identifies languages, counts lines, and extracts Python symbols and import dependencies.
+A lightweight, local-first tool for inspecting source-code repositories. It discovers source files, identifies languages, counts lines, and extracts Python symbols, import dependencies, and module-coupling metrics.
 
-## Status: 0.5.0 — Python symbol inventory
+## Status: 0.6.0 — Module coupling metrics
 
 Implemented:
 - Source-file discovery with configurable excluded directories.
@@ -11,10 +11,11 @@ Implemented:
 - Resolution of imports that point to modules inside the scanned repository.
 - Circular dependency detection using strongly connected components.
 - Extraction of Python classes, functions, async functions, and methods with source locations.
+- Per-module fan-in and fan-out metrics based on unique internal Python dependencies.
 - Dependency graph export in Graphviz DOT format.
 - Syntax-error findings with file and line information.
 - Text, JSON, and Markdown command-line reports.
-- Unit tests for scanning, imports, symbol extraction, dependency resolution, cycle detection, graph export, and Markdown reporting.
+- Unit tests for scanning, imports, symbol extraction, dependency resolution, cycle detection, graph export, module metrics, and Markdown reporting.
 
 Planned:
 - Configurable architecture boundary rules.
@@ -39,7 +40,7 @@ Analyze a repository:
 
     repomind analyze .
 
-Print a JSON report including symbols:
+Print a JSON report including symbols and module metrics:
 
     repomind analyze . --json
 

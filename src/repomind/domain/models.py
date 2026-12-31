@@ -27,6 +27,13 @@ class Symbol:
 
 
 @dataclass(frozen=True)
+class ModuleMetrics:
+    file_path: str
+    fan_in: int
+    fan_out: int
+
+
+@dataclass(frozen=True)
 class Finding:
     rule_id: str
     message: str
@@ -41,3 +48,4 @@ class AnalysisResult:
     dependencies: list[Dependency] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
     symbols: list[Symbol] = field(default_factory=list)
+    module_metrics: list[ModuleMetrics] = field(default_factory=list)
