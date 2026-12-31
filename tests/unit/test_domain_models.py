@@ -74,3 +74,14 @@ def test_function_complexity_is_immutable_and_analysis_result_starts_empty():
     with pytest.raises(FrozenInstanceError):
         item.score = 4
     assert AnalysisResult().complexity == []
+
+
+
+def test_function_complexity_levels_follow_thresholds():
+    from repomind.domain.models import FunctionComplexity
+
+    expected = {1: "low", 5: "low", 6: "moderate", 10: "moderate",
+                11: "high", 20: "high", 21: "very high"}
+    for score, level in expected.items():
+        item = FunctionComplexity("sample", "sample.py", 1, 1, score)
+        assert item.level == level

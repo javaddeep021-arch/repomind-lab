@@ -34,6 +34,16 @@ class FunctionComplexity:
     end_line: int
     score: int
 
+    @property
+    def level(self) -> str:
+        if self.score <= 5:
+            return "low"
+        if self.score <= 10:
+            return "moderate"
+        if self.score <= 20:
+            return "high"
+        return "very high"
+
 
 @dataclass(frozen=True)
 class ModuleMetrics:

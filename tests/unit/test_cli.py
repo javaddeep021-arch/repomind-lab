@@ -68,3 +68,39 @@ def test_repository_analysis_collects_function_complexity(tmp_path):
         ("plain", 1),
         ("branch", 2),
     ]
+
+
+
+def test_cli_json_includes_function_complexity(tmp_path, monkeypatch, capsys):
+    (tmp_path / "sample.py").write_text(
+        "def decide(flag):\n"
+        "    if flag:\n"
+        "        return 1\n"
+        "    return 0\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("sys.argv", ["repomind", "analyze", str(tmp_path), "--json"])
+
+    assert main() == 0
+    report = json.loads(capsys.readouterr().out)
+
+    assert report["complexity_count"] == 1
+    assert report["complexity"] == [{
+        "name": "decide",
+        "file_path": "sample.py",
+        "line": 1,
+        "end_line": 4,
+        "score": 2,
+        "level": "low",
+    }]
+
+
+def test_cli_json_reports_empty_complexity_collection(tmp_path, monkeypatch, capsys):
+    (tmp_path / "notes.txt").write_text("not Python\n", encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["repomind", "analyze", str(tmp_path), "--json"])
+
+    assert main() == 0
+    report = json.loads(capsys.readouterr().out)
+
+    assert report["complexity_count"] == 0
+    assert report["complexity"] == []

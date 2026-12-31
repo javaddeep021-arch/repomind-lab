@@ -59,6 +59,12 @@ def main() -> int:
                 for item in result.symbols
             ],
             "symbol_count": len(result.symbols),
+            "complexity_count": len(result.complexity),
+            "complexity": [
+                {"name": item.name, "file_path": item.file_path, "line": item.line,
+                 "end_line": item.end_line, "score": item.score, "level": item.level}
+                for item in sorted(result.complexity, key=lambda value: (value.file_path, value.line, value.name))
+            ],
             "module_metrics": [
                 {"file_path": item.file_path, "fan_in": item.fan_in, "fan_out": item.fan_out}
                 for item in result.module_metrics
