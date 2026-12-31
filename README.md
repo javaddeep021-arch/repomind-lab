@@ -1,8 +1,8 @@
 # RepoMind
 
-A lightweight, local-first tool for inspecting source-code repositories. It discovers source files, identifies languages, counts lines, and extracts Python symbols, import dependencies, module-coupling metrics, and configurable architecture-rule violations.
+A lightweight, local-first tool for inspecting source-code repositories. It discovers source files, identifies languages, counts lines, and extracts Python symbols, import dependencies, module-coupling metrics, function complexity, and configurable architecture-rule violations.
 
-## Status: 0.7.1 — Architecture Rules Engine hardening
+## Status: 0.8.0 — Python Function Complexity Analysis
 
 Implemented:
 - Source-file discovery with configurable excluded directories.
@@ -12,6 +12,8 @@ Implemented:
 - Circular dependency detection using strongly connected components.
 - Extraction of Python classes, functions, async functions, and methods with source locations.
 - Per-module fan-in and fan-out metrics based on unique internal Python dependencies.
+- Cyclomatic complexity scores for synchronous and asynchronous Python functions and methods, calculated safely from AST.
+- JSON and Markdown complexity reports with low, moderate, high, and very high labels.
 - Configurable architecture dependency-direction checks. Invalid configuration is reported as a clear CLI error.
 - Dependency graph export in Graphviz DOT format.
 - Syntax-error findings with file and line information.
@@ -46,7 +48,7 @@ Analyze a repository:
 
     repomind analyze .
 
-Print a JSON report including symbols and module metrics:
+Print a JSON report including symbols, module metrics, and per-function complexity:
 
     repomind analyze . --json
 
@@ -61,6 +63,12 @@ Export the internal dependency graph:
 The DOT file can be rendered with Graphviz:
 
     dot -Tpng reports/dependencies.dot -o reports/dependencies.png
+
+## Function complexity
+
+RepoMind calculates cyclomatic complexity for each Python function and method using the standard-library AST parser. Each function starts at 1; decision points such as branches, loops, exception handlers, conditional expressions, boolean operators, and additional `match` cases increase the score. Nested functions are measured independently.
+
+Complexity labels are descriptive: low (1–5), moderate (6–10), high (11–20), and very high (21+). The numeric score is authoritative.
 
 Python source is inspected with the standard-library AST parser. RepoMind never imports or executes scanned project code.
 
