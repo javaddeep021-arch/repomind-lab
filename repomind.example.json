@@ -1,0 +1,10 @@
+{
+  "architecture": {
+    "layers": [
+      "domain",
+      "application",
+      "infrastructure",
+      "cli"
+    ]
+  }
+}

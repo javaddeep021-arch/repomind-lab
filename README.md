@@ -1,8 +1,8 @@
 # RepoMind
 
-A lightweight, local-first tool for inspecting source-code repositories. It discovers source files, identifies languages, counts lines, and extracts Python symbols, import dependencies, and module-coupling metrics.
+A lightweight, local-first tool for inspecting source-code repositories. It discovers source files, identifies languages, counts lines, and extracts Python symbols, import dependencies, module-coupling metrics, and configurable architecture-rule violations.
 
-## Status: 0.6.0 — Module coupling metrics
+## Status: 0.7.0 — Architecture Rules Engine
 
 Implemented:
 - Source-file discovery with configurable excluded directories.
@@ -12,17 +12,23 @@ Implemented:
 - Circular dependency detection using strongly connected components.
 - Extraction of Python classes, functions, async functions, and methods with source locations.
 - Per-module fan-in and fan-out metrics based on unique internal Python dependencies.
+- Configurable architecture dependency-direction checks.
 - Dependency graph export in Graphviz DOT format.
 - Syntax-error findings with file and line information.
 - Text, JSON, and Markdown command-line reports.
-- Unit tests for scanning, imports, symbol extraction, dependency resolution, cycle detection, graph export, module metrics, and Markdown reporting.
+- Unit tests for scanning, imports, symbol extraction, dependency resolution, cycle detection, graph export, module metrics, architecture rules, and Markdown reporting.
 
-Planned:
-- Configurable architecture boundary rules.
-- Include/exclude patterns.
-- Baseline comparison.
-- Optional Git history insights.
-- Improved package and namespace-package resolution.
+## Architecture configuration
+
+Create `repomind.json` in the repository root. The layer list is ordered from innermost to outermost. A layer may depend on itself or any earlier layer, but not on a later layer.
+
+    {
+      "architecture": {
+        "layers": ["domain", "application", "infrastructure", "cli"]
+      }
+    }
+
+RepoMind reports an `ARCH001` warning when an internal Python dependency points outward. Files that do not belong to a configured layer are ignored. If no `repomind.json` exists, architecture checks are disabled. `repomind.example.json` provides a starting template.
 
 ## Requirements
 

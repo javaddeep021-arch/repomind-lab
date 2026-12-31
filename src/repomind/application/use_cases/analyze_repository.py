@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from repomind.analysis.architecture_rules import check_architecture_rules, load_architecture_layers
 from repomind.analysis.dependencies import (
     find_circular_dependencies,
     resolve_internal_dependencies,
@@ -21,6 +22,7 @@ def analyze_repository(root: str | Path) -> AnalysisResult:
     result.dependencies.extend(internal)
     result.findings.extend(findings)
     result.findings.extend(find_circular_dependencies(internal))
+    result.findings.extend(check_architecture_rules(internal, load_architecture_layers(resolved_root)))
     result.symbols.extend(analyze_python_symbols(resolved_root, result.files))
     result.module_metrics.extend(calculate_module_metrics(result.files, internal))
     return result
