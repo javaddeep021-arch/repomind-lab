@@ -13,21 +13,24 @@ This roadmap is provisional and will be refined as the project is tested on real
 
 ## Milestone 0.2 — Code structure insights
 
-- [ ] Parse Python files with the standard-library AST.
-- [ ] Extract modules, classes, functions, and imports.
-- [ ] Identify import relationships and likely circular dependencies.
-- [ ] Add deterministic JSON schema documentation.
+- [x] Parse Python files with the standard-library AST.
+- [ ] Extract modules, classes, and functions as structured symbols.
+- [x] Extract imports and resolve internal import relationships.
+- [x] Identify circular dependencies.
+- [x] Add deterministic JSON dependency graph output.
 
 ## Milestone 0.3 — Architecture checks
 
-- [ ] Add configurable architecture rules.
+- [x] Detect circular dependency components.
+- [ ] Add configurable architecture boundary rules.
 - [ ] Detect dependency direction violations.
 - [ ] Report oversized modules and highly connected components.
-- [ ] Include file and line references in findings.
+- [x] Include file and line references in syntax findings.
 
 ## Milestone 0.4 — Reports and usability
 
-- [ ] Generate Markdown reports.
+- [x] Generate Markdown reports.
+- [x] Export dependency graphs as Graphviz DOT.
 - [ ] Add include/exclude patterns.
 - [ ] Add baseline comparison.
 - [ ] Document performance and supported-language limits.

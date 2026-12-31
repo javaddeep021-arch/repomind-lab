@@ -21,3 +21,15 @@ def test_cli_returns_error_for_missing_directory(tmp_path, monkeypatch, capsys):
 
     assert main() == 2
     assert "does not exist" in capsys.readouterr().out
+
+
+def test_cli_writes_markdown_report(tmp_path, monkeypatch, capsys):
+    (tmp_path / "hello.py").write_text("print('hello')\n", encoding="utf-8")
+    output = tmp_path / "reports" / "analysis.md"
+    monkeypatch.setattr("sys.argv", ["repomind", "analyze", str(tmp_path), "--markdown", str(output)])
+
+    assert main() == 0
+    assert output.exists()
+    assert "# RepoMind analysis report" in output.read_text(encoding="utf-8")
+    assert "**Source files:** 1" in output.read_text(encoding="utf-8")
+    assert "Markdown report written to:" in capsys.readouterr().out

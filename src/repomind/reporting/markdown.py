@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+from collections import Counter
+from pathlib import Path
+
+from repomind.domain.models import AnalysisResult
+
+
+def render_markdown_report(result: AnalysisResult, root: str | Path) -> str:
+    """Render a deterministic Markdown summary of a repository analysis."""
+    languages = Counter(item.language for item in result.files)
+    total_lines = sum(item.line_count for item in result.files)
+    internal = [item for item in result.dependencies if item.kind == "internal-python-import"]
+    findings = sorted(result.findings, key=lambda item: (item.file_path, item.line or 0, item.rule_id))
+
+    lines = [
+        "# RepoMind analysis report",
+        "",
+        f"**Repository:** `{Path(root).expanduser().resolve()}`",
+        f"**Source files:** {len(result.files)}",
+        f"**Total lines:** {total_lines}",
+        f"**Internal dependencies:** {len(internal)}",
+        f"**Findings:** {len(findings)}",
+        "",
+        "## Languages",
+        "",
+    ]
+    if languages:
+        lines.extend(f"- **{name}:** {count} file(s)" for name, count in sorted(languages.items()))
+    else:
+        lines.append("- No supported source files found.")
+
+    lines.extend(["", "## Findings", ""])
+    if findings:
+        for finding in findings:
+            location = f":{finding.line}" if finding.line else ""
+            lines.append(
+                f"- **{finding.severity.upper()} `{finding.rule_id}`** "
+                f"`{finding.file_path}{location}` — {finding.message}"
+            )
+    else:
+        lines.append("No findings.")
+
+    lines.extend(["", "## Internal dependencies", ""])
+    if internal:
+        for edge in sorted(internal, key=lambda item: (item.source, item.target)):
+            lines.append(f"- `{edge.source}` → `{edge.target}`")
+    else:
+        lines.append("No internal Python dependencies detected.")
+
+    lines.append("")
+    return "\n".join(lines)

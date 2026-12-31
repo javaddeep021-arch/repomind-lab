@@ -2,7 +2,7 @@
 
 A lightweight, local-first tool for inspecting source-code repositories. It discovers source files, identifies languages, counts lines, and extracts and resolves Python import dependencies.
 
-## Status: 0.3.0 — dependency graph export
+## Status: 0.4.0 — Markdown reporting
 
 Implemented:
 - Source-file discovery with configurable excluded directories.
@@ -12,12 +12,13 @@ Implemented:
 - Circular dependency detection using strongly connected components.
 - Dependency graph export in Graphviz DOT format.
 - Syntax-error findings with file and line information.
-- Text and JSON command-line reports.
-- Unit tests for scanning, import extraction, dependency resolution, cycle detection, and graph export.
+- Text, JSON, and Markdown command-line reports.
+- Unit tests for scanning, import extraction, dependency resolution, cycle detection, graph export, and Markdown reporting.
 
 Planned:
 - Configurable architecture boundary rules.
-- Markdown reports and graph visualization integration.
+- Include/exclude patterns.
+- Baseline comparison.
 - Optional Git history insights.
 - Improved package and namespace-package resolution.
 
@@ -41,6 +42,10 @@ Print a JSON report:
 
     repomind analyze . --json
 
+Write a Markdown report:
+
+    repomind analyze . --markdown reports/analysis.md
+
 Export the internal dependency graph:
 
     repomind analyze . --graph-dot reports/dependencies.dot
@@ -49,7 +54,7 @@ The DOT file can be rendered with Graphviz:
 
     dot -Tpng reports/dependencies.dot -o reports/dependencies.png
 
-The JSON report includes discovered files, raw Python imports, resolved internal dependencies, and findings.
+The JSON report includes discovered files, raw Python imports, resolved internal dependencies, and findings. The Markdown report provides a readable summary of languages, findings, and internal dependencies.
 
 ## Tests
 
@@ -58,7 +63,7 @@ The JSON report includes discovered files, raw Python imports, resolved internal
 ## Principles
 
 - Local-first: source code stays on the user's machine.
-- Read-only analysis: scanned source files are never modified. Graph export writes only to the explicitly requested output path.
+- Read-only analysis: scanned source files are never modified. Reports are written only to explicitly requested output paths.
 - Safe parsing: Python source is parsed, never imported or executed.
 - Small core: no runtime third-party dependencies.
 - Testable: filesystem and analysis behavior are covered by unit tests.

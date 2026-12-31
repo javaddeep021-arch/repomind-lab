@@ -5,6 +5,7 @@ from pathlib import Path
 
 from repomind.application.use_cases.analyze_repository import analyze_repository
 from repomind.reporting.dependency_graph import render_dependency_graph_dot
+from repomind.reporting.markdown import render_markdown_report
 
 
 def main() -> int:
@@ -13,11 +14,8 @@ def main() -> int:
     analyze = subparsers.add_parser("analyze", help="Scan source files.")
     analyze.add_argument("path", nargs="?", default=".")
     analyze.add_argument("--json", action="store_true", help="Print JSON.")
-    analyze.add_argument(
-        "--graph-dot",
-        metavar="FILE",
-        help="Write the internal dependency graph as a Graphviz DOT file.",
-    )
+    analyze.add_argument("--graph-dot", metavar="FILE", help="Write the internal dependency graph as a Graphviz DOT file.")
+    analyze.add_argument("--markdown", metavar="FILE", help="Write a Markdown analysis report to FILE.")
     args = parser.parse_args()
 
     try:
@@ -31,15 +29,19 @@ def main() -> int:
     raw_imports = [item for item in result.dependencies if item.kind != "internal-python-import"]
     internal = [item for item in result.dependencies if item.kind == "internal-python-import"]
 
-    if args.graph_dot:
-        graph_path = Path(args.graph_dot).expanduser()
-        try:
-            graph_path.parent.mkdir(parents=True, exist_ok=True)
-            graph_path.write_text(render_dependency_graph_dot(internal), encoding="utf-8")
-        except OSError as error:
-            print(f"error: could not write dependency graph: {error}")
-            return 2
-        print(f"Dependency graph written to: {graph_path.resolve()}")
+    for output, content, description in (
+        (args.graph_dot, render_dependency_graph_dot(internal), "Dependency graph"),
+        (args.markdown, render_markdown_report(result, args.path), "Markdown report"),
+    ):
+        if output:
+            output_path = Path(output).expanduser()
+            try:
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                output_path.write_text(content, encoding="utf-8")
+            except OSError as error:
+                print(f"error: could not write {description.lower()}: {error}")
+                return 2
+            print(f"{description} written to: {output_path.resolve()}")
 
     if args.json:
         print(json.dumps({
