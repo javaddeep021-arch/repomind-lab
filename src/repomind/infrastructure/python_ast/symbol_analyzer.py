@@ -4,6 +4,7 @@ import ast
 from pathlib import Path
 
 from repomind.domain.models import SourceFile, Symbol
+from repomind.infrastructure.python_ast.parser import ParsedPythonModule, parse_python_modules
 
 
 class _SymbolVisitor(ast.NodeVisitor):
@@ -41,18 +42,17 @@ class _SymbolVisitor(ast.NodeVisitor):
         ))
 
 
-def analyze_python_symbols(root: Path, files: list[SourceFile]) -> list[Symbol]:
-    """Extract classes and sync/async functions using AST without executing code."""
+def analyze_python_symbols(
+    root: Path, files: list[SourceFile],
+    modules: list[ParsedPythonModule] | None = None,
+) -> list[Symbol]:
+    """Extract classes and sync/async functions from parsed Python modules."""
     symbols: list[Symbol] = []
-    for source in files:
-        if source.language != "python":
+    parsed = modules if modules is not None else parse_python_modules(root, files)
+    for module in parsed:
+        if module.tree is None:
             continue
-        try:
-            text = (root / source.path).read_text(encoding="utf-8")
-            tree = ast.parse(text, filename=str(source.path))
-        except (OSError, UnicodeError, SyntaxError):
-            continue
-        visitor = _SymbolVisitor(source.path.as_posix())
-        visitor.visit(tree)
+        visitor = _SymbolVisitor(module.path)
+        visitor.visit(module.tree)
         symbols.extend(visitor.symbols)
     return sorted(symbols, key=lambda item: (item.file_path, item.line, item.kind, item.name))

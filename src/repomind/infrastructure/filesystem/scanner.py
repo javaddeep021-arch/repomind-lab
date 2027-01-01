@@ -1,3 +1,4 @@
+import tokenize
 from pathlib import Path
 
 from repomind.domain.models import AnalysisResult, SourceFile
@@ -49,10 +50,20 @@ def scan_repository(root: str | Path, *, excluded_dirs: set[str] | None = None,
         try:
             if path.stat().st_size > max_source_file_bytes:
                 continue
-            content = path.read_text(encoding="utf-8")
+            if language == "python":
+                try:
+                    with tokenize.open(path) as stream:
+                        content = stream.read()
+                except (UnicodeDecodeError, OSError, SyntaxError):
+                    # Keep it in the inventory so the parser emits one PY001.
+                    result.files.append(SourceFile(relative, language, 0))
+                    continue
+            else:
+                content = path.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue
         result.files.append(SourceFile(
-            path=relative, language=language, line_count=len(content.splitlines())
+            path=relative, language=language, line_count=len(content.splitlines()),
+            source_text=content if language == "python" else None,
         ))
     return result

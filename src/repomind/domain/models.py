@@ -7,6 +7,7 @@ class SourceFile:
     path: Path
     language: str
     line_count: int
+    source_text: str | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)

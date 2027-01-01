@@ -108,10 +108,12 @@ def test_skips_unreadable_python_files(tmp_path, monkeypatch):
     source.write_text("def hidden():\n    pass\n", encoding="utf-8")
     files = [SourceFile(Path("unreadable.py"), "python", 2)]
 
-    def fail_read_text(self, *args, **kwargs):
+    import tokenize
+
+    def fail_open(*args, **kwargs):
         raise OSError("permission denied")
 
-    monkeypatch.setattr(Path, "read_text", fail_read_text)
+    monkeypatch.setattr(tokenize, "open", fail_open)
     assert analyze_python_complexity(tmp_path, files) == []
 
 

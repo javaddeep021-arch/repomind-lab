@@ -9,6 +9,7 @@ Development for 0.12.0 is underway on the `feat/architecture-foundation-012` bra
 Implemented:
 - Source-file discovery with configurable excluded directories.
 - Language identification and line counting.
+- Python source decoding with PEP 263 encoding-cookie support and one AST parse per file and analysis run.
 - Python import extraction using the standard-library AST parser.
 - Resolution of imports that point to modules inside the scanned repository.
 - Circular dependency detection using strongly connected components.
