@@ -4,6 +4,7 @@ from pathlib import Path
 
 from repomind.analysis.architecture_rules import check_architecture_rules
 from repomind.analysis.complexity_rules import check_complexity
+from repomind.analysis.coupling_rules import check_coupling_hotspots
 from repomind.analysis.dependencies import find_circular_dependencies, resolve_python_dependencies
 from repomind.analysis.module_metrics import calculate_module_metrics
 from repomind.application.ports import AnalysisServices
@@ -32,6 +33,9 @@ def run_analysis(
     result.findings.extend(check_architecture_rules(internal, layers))
     result.symbols.extend(services.python_analyzer.symbols(resolved_root, result.files, modules))
     result.module_metrics.extend(calculate_module_metrics(result.files, internal))
+    result.findings.extend(check_coupling_hotspots(
+        result.module_metrics, warning_threshold=config.coupling_warning_threshold,
+    ))
     result.complexity.extend(services.python_analyzer.complexity(resolved_root, result.files, modules))
     result.findings.extend(check_complexity(
         result.complexity,

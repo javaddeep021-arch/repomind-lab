@@ -38,6 +38,10 @@ RULES: dict[str, RuleDefinition] = {
         "PY002", "Python syntax error", Severity.WARNING,
         "A Python source file contains invalid syntax.",
     ),
+    "COUPLING001": RuleDefinition(
+        "COUPLING001", "High module coupling", Severity.WARNING,
+        "A Python module has a combined fan-in and fan-out at or above the configured threshold.",
+    ),
     "COMPLEXITY001": RuleDefinition(
         "COMPLEXITY001", "High cyclomatic complexity", Severity.WARNING,
         "A Python function exceeds the configured complexity threshold.",

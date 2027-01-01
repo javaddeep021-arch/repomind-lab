@@ -57,6 +57,11 @@ class ModuleMetrics:
     fan_in: int
     fan_out: int
 
+    @property
+    def coupling_score(self) -> int:
+        """Combined unique incoming and outgoing dependency count."""
+        return self.fan_in + self.fan_out
+
 
 @dataclass(frozen=True)
 class Finding:
@@ -116,7 +121,8 @@ class AnalysisResult:
                 for item in sorted(self.symbols, key=lambda value: (value.file_path, value.line, value.kind, value.name))
             ],
             "module_metrics": [
-                {"file_path": item.file_path, "fan_in": item.fan_in, "fan_out": item.fan_out}
+                {"file_path": item.file_path, "fan_in": item.fan_in, "fan_out": item.fan_out,
+                 "coupling_score": item.coupling_score}
                 for item in sorted(self.module_metrics, key=lambda value: value.file_path)
             ],
             "complexity": [

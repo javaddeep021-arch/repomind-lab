@@ -46,12 +46,12 @@ def render_markdown_report(
     lines.extend(["", "## Module coupling", ""])
     if metrics:
         lines.extend([
-            "| Python file | Fan-in | Fan-out |",
-            "|---|---:|---:|",
+            "| Python file | Fan-in | Fan-out | Coupling score |",
+            "|---|---:|---:|---:|",
         ])
         lines.extend(
-            f"| `{item.file_path}` | {item.fan_in} | {item.fan_out} |"
-            for item in metrics
+            f"| `{item.file_path}` | {item.fan_in} | {item.fan_out} | {item.coupling_score} |"
+            for item in sorted(metrics, key=lambda value: (-value.coupling_score, value.file_path))
         )
     else:
         lines.append("No Python modules measured.")

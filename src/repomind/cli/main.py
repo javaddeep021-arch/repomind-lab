@@ -113,6 +113,15 @@ def print_text_report(args: argparse.Namespace, result, context: ReportContext, 
         print(f"  {language}: {count} file(s)")
     print(f"Python symbols: {len(context.symbols)}")
     print(f"Python modules measured: {len(context.module_metrics)}")
+    hotspot_paths = {item.file_path for item in context.findings if item.rule_id == "COUPLING001"}
+    hotspots = sorted(
+        (item for item in context.module_metrics if item.file_path in hotspot_paths),
+        key=lambda item: (-item.coupling_score, item.file_path),
+    )
+    if hotspots:
+        print(f"Coupling hotspots: {len(hotspots)}")
+        for item in hotspots[:10]:
+            print(f"  {item.file_path}: fan-in {item.fan_in}, fan-out {item.fan_out}, score {item.coupling_score}")
     print(f"Python imports: {len(context.raw_imports)}")
     print(f"Internal dependencies: {len(context.internal_dependencies)}")
     print(f"Unresolved local imports: {context.unresolved_import_count}")
