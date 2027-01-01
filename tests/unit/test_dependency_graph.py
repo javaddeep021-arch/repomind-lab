@@ -71,3 +71,42 @@ def test_html_report_embeds_dependency_graph():
     assert "<h2>Dependency graph</h2>" in report
     assert 'class="dependency-graph"' in report
     assert "pkg/source.py" in report
+
+
+def test_svg_nodes_link_to_module_details():
+    from repomind.reporting.dependency_graph import render_dependency_graph_svg
+
+    svg = render_dependency_graph_svg([
+        Dependency("pkg/a.py", "pkg/b.py", "internal-python-import")
+    ])
+    assert 'href="#module-0"' in svg
+    assert 'href="#module-1"' in svg
+
+
+def test_html_report_renders_clickable_module_details():
+    from repomind.domain.models import AnalysisResult, ModuleMetrics
+    from repomind.reporting.html import render_html_report
+
+    result = AnalysisResult(
+        dependencies=[
+            Dependency("pkg/a.py", "pkg/b.py", "internal-python-import"),
+            Dependency("pkg/b.py", "pkg/a.py", "internal-python-import"),
+        ],
+        module_metrics=[ModuleMetrics("pkg/a.py", fan_in=1, fan_out=1)],
+    )
+    report = render_html_report(result, ".")
+    assert 'id="module-0"' in report
+    assert "Imported by:" in report
+    assert "Imports:" in report
+    assert "Fan-in:" in report
+
+
+def test_graph_data_deduplicates_repeated_import_edges():
+    dependencies = [
+        Dependency("pkg/a.py", "pkg/b.py", "internal-python-import"),
+        Dependency("pkg/a.py", "pkg/b.py", "internal-python-import"),
+    ]
+    assert dependency_graph_data(dependencies) == {
+        "nodes": ["pkg/a.py", "pkg/b.py"],
+        "edges": [{"source": "pkg/a.py", "target": "pkg/b.py"}],
+    }

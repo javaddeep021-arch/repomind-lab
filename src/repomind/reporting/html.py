@@ -6,7 +6,30 @@ from pathlib import Path
 
 from repomind.analysis.health import calculate_health_score, health_label
 from repomind.domain.models import AnalysisResult
-from repomind.reporting.dependency_graph import render_dependency_graph_svg
+from repomind.reporting.dependency_graph import dependency_graph_data, render_dependency_graph_svg
+
+
+def _render_module_details(result: AnalysisResult) -> str:
+    graph = dependency_graph_data(result.dependencies)
+    metrics = {item.file_path: item for item in result.module_metrics}
+    sections: list[str] = []
+    for index, node in enumerate(graph["nodes"]):
+        outgoing = sorted({edge["target"] for edge in graph["edges"] if edge["source"] == node})
+        incoming = sorted({edge["source"] for edge in graph["edges"] if edge["target"] == node})
+        metric = metrics.get(node)
+        fan_in = metric.fan_in if metric else len(incoming)
+        fan_out = metric.fan_out if metric else len(outgoing)
+        imported_by = ", ".join(escape(value) for value in incoming) or "None"
+        imports = ", ".join(escape(value) for value in outgoing) or "None"
+        sections.append(
+            f'<details class="module-detail" id="module-{index}">'
+            f'<summary>{escape(node)}</summary>'
+            f'<p>Fan-in: <strong>{fan_in}</strong> · Fan-out: <strong>{fan_out}</strong></p>'
+            f'<p><strong>Imports:</strong> {imports}</p>'
+            f'<p><strong>Imported by:</strong> {imported_by}</p>'
+            '</details>'
+        )
+    return "".join(sections) or '<p class="note">No module details available.</p>'
 
 
 def render_html_report(result: AnalysisResult, root: str | Path) -> str:
@@ -33,6 +56,7 @@ def render_html_report(result: AnalysisResult, root: str | Path) -> str:
 
     score = calculate_health_score(result)
     graph_svg = render_dependency_graph_svg(result.dependencies)
+    module_details = _render_module_details(result)
 
     def e(value: object) -> str:
         return escape(str(value))
@@ -96,6 +120,9 @@ th {{ background: #f1f4f9; }}
 .note {{ color: #596579; }}
 .graph-wrap {{ overflow: auto; border: 1px solid #e5e8ef; border-radius: 9px; background: #fbfcff; }}
 .dependency-graph {{ display: block; width: 100%; min-width: 700px; height: auto; }}
+.module-detail {{ border-bottom: 1px solid #e5e8ef; padding: 12px 4px; }}
+.module-detail summary {{ cursor: pointer; color: #174ea6; font-weight: 600; overflow-wrap: anywhere; }}
+.module-detail p {{ margin: 8px 0 4px 18px; overflow-wrap: anywhere; }}
 footer {{ text-align: center; color: #697386; padding: 20px; }}
 </style>
 </head>
@@ -123,6 +150,7 @@ footer {{ text-align: center; color: #697386; padding: 20px; }}
 <section><h2>Module coupling</h2><table>
 <tr><th>Python file</th><th>Fan-in</th><th>Fan-out</th></tr>{metric_rows}</table></section>
 <section><h2>Dependency graph</h2><p class="note">Arrows show internal Python imports. Scroll horizontally on smaller screens.</p><div class="graph-wrap">{graph_svg}</div></section>
+<section><h2>Module details</h2><p class="note">Select a node in the graph to jump to its details, or expand a module below.</p>{module_details}</section>
 <section><h2>Python symbols</h2><table>
 <tr><th>Kind</th><th>Name</th><th>Location</th></tr>{symbol_rows}</table></section>
 <section><h2>Internal dependencies</h2><table>

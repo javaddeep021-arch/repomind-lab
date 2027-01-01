@@ -9,12 +9,15 @@ from repomind.domain.models import Dependency
 
 def dependency_graph_data(dependencies: list[Dependency]) -> dict[str, list[dict[str, str]]]:
     """Return a stable, JSON-serializable representation of internal dependencies."""
-    edges = [
-        {"source": edge.source, "target": edge.target}
+    edge_pairs = {
+        (edge.source, edge.target)
         for edge in dependencies
         if edge.kind == "internal-python-import"
+    }
+    edges = [
+        {"source": source, "target": target}
+        for source, target in sorted(edge_pairs)
     ]
-    edges.sort(key=lambda edge: (edge["source"], edge["target"]))
     nodes = sorted({value for edge in edges for value in (edge["source"], edge["target"])})
     return {"nodes": nodes, "edges": edges}
 
@@ -72,12 +75,13 @@ def render_dependency_graph_svg(dependencies: list[Dependency]) -> str:
         lines.append(
             f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#8795aa" stroke-width="1.6" marker-end="url(#repo-arrow)"><title>{escape(edge["source"])} imports {escape(edge["target"])}</title></line>'
         )
+    node_ids = {node: f"module-{index}" for index, node in enumerate(nodes)}
     for node in nodes:
         x, y = positions[node]
         label = node if len(node) <= 27 else "…" + node[-26:]
         left, top = x - node_width / 2, y - node_height / 2
         lines.append(
-            f'<g><title>{escape(node)}</title><rect x="{left:.1f}" y="{top:.1f}" width="{node_width}" height="{node_height}" rx="9" fill="#eaf1ff" stroke="#4776bd" stroke-width="1.5"/><text x="{x:.1f}" y="{y + 5:.1f}" text-anchor="middle" font-size="12" fill="#19345b">{escape(label)}</text></g>'
+            f'<a href="#{node_ids[node]}" aria-label="Show details for {escape(node, quote=True)}"><g><title>{escape(node)}</title><rect x="{left:.1f}" y="{top:.1f}" width="{node_width}" height="{node_height}" rx="9" fill="#eaf1ff" stroke="#4776bd" stroke-width="1.5"/><text x="{x:.1f}" y="{y + 5:.1f}" text-anchor="middle" font-size="12" fill="#19345b">{escape(label)}</text></g></a>'
         )
     lines.append('</svg>')
     return "\n".join(lines)
