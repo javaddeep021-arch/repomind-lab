@@ -1,15 +1,33 @@
 from __future__ import annotations
 
-from collections import Counter
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from repomind.analysis.health import calculate_health_score, health_label
 from repomind.domain.models import AnalysisResult
+from repomind.reporting.contracts import ReportContext, build_report_context
 
 
-def render_pdf_report(result: AnalysisResult, root: str | Path, output: str | Path) -> Path:
+def ensure_pdf_available() -> None:
+    """Fail before any report output is written when the optional extra is absent."""
+    try:
+        import reportlab.lib.colors  # noqa: F401
+        import reportlab.lib.pagesizes  # noqa: F401
+        import reportlab.lib.styles  # noqa: F401
+        import reportlab.lib.units  # noqa: F401
+        import reportlab.platypus  # noqa: F401
+    except ImportError as error:
+        raise RuntimeError(
+            "PDF reporting requires ReportLab. Install with: pip install 'repomind[pdf]'"
+        ) from error
+
+
+def render_pdf_report(
+    result: AnalysisResult, root: str | Path, output: str | Path,
+    context: ReportContext | None = None,
+) -> Path:
     """Write a compact PDF summary using the optional ReportLab dependency."""
+    ensure_pdf_available()
+    context = context or build_report_context(result, root)
     try:
         from reportlab.lib import colors
         from reportlab.lib.pagesizes import A4
@@ -24,24 +42,24 @@ def render_pdf_report(result: AnalysisResult, root: str | Path, output: str | Pa
     styles = getSampleStyleSheet()
     styles.add(ParagraphStyle(name="RepoSmall", parent=styles["BodyText"], fontSize=8, leading=10))
     story = [Paragraph("RepoMind analysis report", styles["Title"]), Spacer(1, 5 * mm)]
-    languages = Counter(item.language for item in result.files)
-    internal = [item for item in result.dependencies if item.kind == "internal-python-import"]
-    findings = sorted(result.findings, key=lambda item: (item.file_path, item.line or 0, item.rule_id))
-    score = calculate_health_score(result)
+    languages = context.languages
+    internal = context.internal_dependencies
+    findings = context.findings
+    score = context.health_score
     summary = [
-        ["Repository", escape(str(Path(root).expanduser().resolve()))],
+        ["Repository", escape(str(context.root))],
         ["Source files", str(len(result.files))],
-        ["Total lines", str(sum(item.line_count for item in result.files))],
+        ["Total lines", str(context.total_lines)],
         ["Internal dependencies", str(len(internal))],
-        ["Python symbols", str(len(result.symbols))],
+        ["Python symbols", str(len(context.symbols))],
         ["Findings", str(len(findings))],
-        ["Health score", f"{score}/100 ({health_label(score)})"],
+        ["Health score", f"{score}/100 ({context.health_label})"],
     ]
     table = Table(summary, colWidths=[42 * mm, 125 * mm])
     table.setStyle(TableStyle([("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#edf2f7")), ("GRID", (0, 0), (-1, -1), .35, colors.HexColor("#cbd5e1")), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("PADDING", (0, 0), (-1, -1), 6)]))
     story.extend([table, Paragraph("Languages", styles["Heading2"])])
     if languages:
-        story.extend(Paragraph(f"{escape(name)}: {count} file(s)", styles["RepoSmall"]) for name, count in sorted(languages.items()))
+        story.extend(Paragraph(f"{escape(name)}: {count} file(s)", styles["RepoSmall"]) for name, count in languages)
     else:
         story.append(Paragraph("No supported source files found.", styles["RepoSmall"]))
     story.append(Paragraph("Findings", styles["Heading2"]))
@@ -52,9 +70,9 @@ def render_pdf_report(result: AnalysisResult, root: str | Path, output: str | Pa
     if not findings:
         story.append(Paragraph("No findings.", styles["RepoSmall"]))
     story.append(Paragraph("Module coupling", styles["Heading2"]))
-    if result.module_metrics:
+    if context.module_metrics:
         rows = [["Python file", "Fan-in", "Fan-out"]]
-        rows.extend([escape(item.file_path), str(item.fan_in), str(item.fan_out)] for item in sorted(result.module_metrics, key=lambda item: item.file_path))
+        rows.extend([escape(item.file_path), str(item.fan_in), str(item.fan_out)] for item in context.module_metrics)
         metrics = Table(rows, colWidths=[125 * mm, 20 * mm, 22 * mm], repeatRows=1)
         metrics.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#dbe5ef")), ("GRID", (0, 0), (-1, -1), .35, colors.HexColor("#cbd5e1")), ("FONTSIZE", (0, 0), (-1, -1), 7), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
         story.append(metrics)

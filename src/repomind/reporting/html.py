@@ -1,17 +1,16 @@
 from __future__ import annotations
 
-from collections import Counter
 from html import escape
 from pathlib import Path
 
-from repomind.analysis.health import calculate_health_score, health_label
 from repomind.domain.models import AnalysisResult
+from repomind.reporting.contracts import ReportContext, build_report_context
 from repomind.reporting.dependency_graph import dependency_graph_data, render_dependency_graph_svg
 
 
-def _render_module_details(result: AnalysisResult) -> str:
-    graph = dependency_graph_data(result.dependencies)
-    metrics = {item.file_path: item for item in result.module_metrics}
+def _render_module_details(context: ReportContext) -> str:
+    graph = dependency_graph_data(list(context.internal_dependencies))
+    metrics = {item.file_path: item for item in context.module_metrics}
     sections: list[str] = []
     for index, node in enumerate(graph["nodes"]):
         outgoing = sorted({edge["target"] for edge in graph["edges"] if edge["source"] == node})
@@ -32,38 +31,27 @@ def _render_module_details(result: AnalysisResult) -> str:
     return "".join(sections) or '<p class="note">No module details available.</p>'
 
 
-def render_html_report(result: AnalysisResult, root: str | Path) -> str:
+def render_html_report(
+    result: AnalysisResult, root: str | Path, context: ReportContext | None = None
+) -> str:
     """Render a standalone HTML repository analysis report."""
-    languages = Counter(item.language for item in result.files)
-    findings = sorted(
-        result.findings,
-        key=lambda item: (item.file_path, item.line or 0, item.rule_id),
-    )
-    complexity = sorted(
-        result.complexity,
-        key=lambda item: (item.file_path, item.line, item.name),
-    )
-    metrics = sorted(result.module_metrics, key=lambda item: item.file_path)
-    symbols = sorted(
-        result.symbols,
-        key=lambda item: (item.file_path, item.line, item.kind, item.name),
-    )
-    internal = sorted(
-        (item for item in result.dependencies
-         if item.kind == "internal-python-import"),
-        key=lambda item: (item.source, item.target),
-    )
-
-    score = calculate_health_score(result)
+    context = context or build_report_context(result, root)
+    languages = context.languages
+    findings = context.findings
+    complexity = context.complexity
+    metrics = context.module_metrics
+    symbols = context.symbols
+    internal = context.internal_dependencies
+    score = context.health_score
     graph_svg = render_dependency_graph_svg(result.dependencies)
-    module_details = _render_module_details(result)
+    module_details = _render_module_details(context)
 
     def e(value: object) -> str:
         return escape(str(value))
 
     language_rows = "".join(
         f"<tr><td>{e(name)}</td><td>{count}</td></tr>"
-        for name, count in sorted(languages.items())
+        for name, count in languages
     ) or '<tr><td colspan="2">No supported source files found.</td></tr>'
 
     finding_rows = "".join(
@@ -130,15 +118,15 @@ footer {{ text-align: center; color: #697386; padding: 20px; }}
 <main>
 <header>
 <h1>RepoMind Analysis Report</h1>
-<p>Repository: <code>{e(Path(root).expanduser().resolve())}</code></p>
+<p>Repository: <code>{e(context.root)}</code></p>
 <div class="cards">
 <div class="card">Source files<strong>{len(result.files)}</strong></div>
-<div class="card">Total lines<strong>{sum(x.line_count for x in result.files)}</strong></div>
+<div class="card">Total lines<strong>{context.total_lines}</strong></div>
 <div class="card">Python symbols<strong>{len(symbols)}</strong></div>
 <div class="card">Findings<strong>{len(findings)}</strong></div>
 <div class="card">Health score<strong>{score}/100</strong></div>
 </div>
-<p><strong>{e(health_label(score))}</strong></p>
+<p><strong>{e(context.health_label)}</strong></p>
 <p class="note">The score is a triage indicator based on finding severity, not a complete measure of code quality.</p>
 </header>
 <section><h2>Languages</h2><table>
