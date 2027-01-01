@@ -1,15 +1,15 @@
 import argparse
 import json
-from collections import Counter
 from pathlib import Path
+from typing import Protocol
 
-from repomind.analysis.health import calculate_health_score, health_label
 from repomind.application.use_cases.analyze_repository import analyze_repository
 from repomind.domain.config import AnalysisConfig
 from repomind.reporting.dependency_graph import render_dependency_graph_dot
 from repomind.reporting.markdown import render_markdown_report
 from repomind.reporting.html import render_html_report
-from repomind.reporting.pdf import render_pdf_report
+from repomind.reporting.contracts import ReportContext, build_report_context
+from repomind.reporting.pdf import ensure_pdf_available, render_pdf_report
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -28,16 +28,45 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def write_requested_reports(args: argparse.Namespace, result, internal: list) -> int:
-    reports = (
-        (args.graph_dot, render_dependency_graph_dot(internal), "Dependency graph"),
-        (args.markdown, render_markdown_report(result, args.path), "Markdown report"),
-        (args.html, render_html_report(result, args.path), "HTML report"),
-    )
-    for output, content, description in reports:
-        if not output:
-            continue
-        output_path = Path(output).expanduser()
+def _render_graph_dot(result, context: ReportContext) -> str:
+    return render_dependency_graph_dot(list(context.internal_dependencies))
+
+
+def _render_markdown(result, context: ReportContext) -> str:
+    return render_markdown_report(result, context.root, context)
+
+
+def _render_html(result, context: ReportContext) -> str:
+    return render_html_report(result, context.root, context)
+
+
+class ReportRenderer(Protocol):
+    def __call__(self, result, context: ReportContext) -> str: ...
+
+
+REPORT_RENDERERS: dict[str, tuple[str, ReportRenderer]] = {
+    "graph_dot": ("Dependency graph", _render_graph_dot),
+    "markdown": ("Markdown report", _render_markdown),
+    "html": ("HTML report", _render_html),
+}
+
+
+def write_requested_reports(args: argparse.Namespace, result, context: ReportContext) -> int:
+    # Check the optional dependency before creating any of the requested outputs.
+    if args.pdf:
+        try:
+            ensure_pdf_available()
+        except RuntimeError as error:
+            print(f"error: could not write PDF report: {error}")
+            return 2
+
+    rendered_outputs = []
+    for option, (description, renderer) in REPORT_RENDERERS.items():
+        output = getattr(args, option)
+        if output:
+            rendered_outputs.append((Path(output).expanduser(), renderer(result, context), description))
+
+    for output_path, content, description in rendered_outputs:
         try:
             output_path.parent.mkdir(parents=True, exist_ok=True)
             output_path.write_text(content, encoding="utf-8")
@@ -45,9 +74,10 @@ def write_requested_reports(args: argparse.Namespace, result, internal: list) ->
             print(f"error: could not write {description.lower()}: {error}")
             return 2
         print(f"{description} written to: {output_path.resolve()}")
+
     if args.pdf:
         try:
-            output_path = render_pdf_report(result, args.path, args.pdf)
+            output_path = render_pdf_report(result, context.root, args.pdf, context)
         except (OSError, RuntimeError) as error:
             print(f"error: could not write PDF report: {error}")
             return 2
@@ -55,14 +85,12 @@ def write_requested_reports(args: argparse.Namespace, result, internal: list) ->
     return 0
 
 
-def build_json_report(args: argparse.Namespace, result, languages: Counter, total_lines: int,
-                      raw_imports: list, internal: list) -> dict:
-    score = calculate_health_score(result)
+def build_json_report(args: argparse.Namespace, result, context: ReportContext) -> dict:
     return {
-        "root": str(Path(args.path).expanduser().resolve()),
+        "root": str(context.root),
         "file_count": len(result.files),
-        "total_lines": total_lines,
-        "languages": dict(sorted(languages.items())),
+        "total_lines": context.total_lines,
+        "languages": dict(context.languages),
         "files": [
             {"path": item.path.as_posix(), "language": item.language, "line_count": item.line_count}
             for item in result.files
@@ -70,51 +98,50 @@ def build_json_report(args: argparse.Namespace, result, languages: Counter, tota
         "symbols": [
             {"name": item.name, "kind": item.kind, "file_path": item.file_path,
              "line": item.line, "end_line": item.end_line, "parent": item.parent}
-            for item in result.symbols
+            for item in context.symbols
         ],
-        "symbol_count": len(result.symbols),
-        "complexity_count": len(result.complexity),
+        "symbol_count": len(context.symbols),
+        "complexity_count": len(context.complexity),
         "complexity": [
             {"name": item.name, "file_path": item.file_path, "line": item.line,
              "end_line": item.end_line, "score": item.score, "level": item.level}
-            for item in sorted(result.complexity, key=lambda value: (value.file_path, value.line, value.name))
+            for item in context.complexity
         ],
         "module_metrics": [
             {"file_path": item.file_path, "fan_in": item.fan_in, "fan_out": item.fan_out}
-            for item in result.module_metrics
+            for item in context.module_metrics
         ],
         "dependencies": [
             {"source": item.source, "target": item.target, "kind": item.kind}
             for item in result.dependencies
         ],
-        "raw_import_count": len(raw_imports),
-        "internal_dependency_count": len(internal),
+        "raw_import_count": len(context.raw_imports),
+        "internal_dependency_count": len(context.internal_dependencies),
         "findings": [
             {"rule_id": item.rule_id, "message": item.message, "file_path": item.file_path,
              "line": item.line, "severity": item.severity}
-            for item in result.findings
+            for item in context.findings
         ],
-        "health_score": score,
-        "health_label": health_label(score),
+        "health_score": context.health_score,
+        "health_label": context.health_label,
     }
 
 
-def print_text_report(args: argparse.Namespace, result, languages: Counter, total_lines: int,
-                      raw_imports: list, internal: list) -> None:
-    print(f"RepoMind analysis: {Path(args.path).expanduser().resolve()}")
+def print_text_report(args: argparse.Namespace, result, context: ReportContext) -> None:
+    print(f"RepoMind analysis: {context.root}")
     print(f"Source files: {len(result.files)}")
-    print(f"Total lines:  {total_lines}")
-    for language, count in sorted(languages.items()):
+    print(f"Total lines:  {context.total_lines}")
+    for language, count in context.languages:
         print(f"  {language}: {count} file(s)")
-    print(f"Python symbols: {len(result.symbols)}")
-    print(f"Python modules measured: {len(result.module_metrics)}")
-    print(f"Python imports: {len(raw_imports)}")
-    print(f"Internal dependencies: {len(internal)}")
-    print(f"Findings: {len(result.findings)}")
-    for finding in result.findings:
+    print(f"Python symbols: {len(context.symbols)}")
+    print(f"Python modules measured: {len(context.module_metrics)}")
+    print(f"Python imports: {len(context.raw_imports)}")
+    print(f"Internal dependencies: {len(context.internal_dependencies)}")
+    print(f"Findings: {len(context.findings)}")
+    for finding in context.findings:
         location = f":{finding.line}" if finding.line else ""
         print(f"  [{finding.severity}] {finding.rule_id} {finding.file_path}{location}: {finding.message}")
-    if not languages:
+    if not context.languages:
         print("No supported source files found.")
 
 
@@ -132,19 +159,15 @@ def main() -> int:
         print(f"error: {error}")
         return 2
 
-    languages = Counter(item.language for item in result.files)
-    total_lines = sum(item.line_count for item in result.files)
-    raw_imports = [item for item in result.dependencies if item.kind != "internal-python-import"]
-    internal = [item for item in result.dependencies if item.kind == "internal-python-import"]
-
-    write_status = write_requested_reports(args, result, internal)
+    context = build_report_context(result, args.path)
+    write_status = write_requested_reports(args, result, context)
     if write_status:
         return write_status
     if args.json:
-        report = build_json_report(args, result, languages, total_lines, raw_imports, internal)
+        report = build_json_report(args, result, context)
         print(json.dumps(report, indent=2))
         return 0
-    print_text_report(args, result, languages, total_lines, raw_imports, internal)
+    print_text_report(args, result, context)
     return 0
 
 

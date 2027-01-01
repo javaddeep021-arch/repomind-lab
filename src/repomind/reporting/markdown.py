@@ -1,34 +1,36 @@
 from __future__ import annotations
 
-from collections import Counter
 from pathlib import Path
 
-from repomind.analysis.health import calculate_health_score, health_label
 from repomind.domain.models import AnalysisResult
+from repomind.reporting.contracts import ReportContext, build_report_context
 
 
-def render_markdown_report(result: AnalysisResult, root: str | Path) -> str:
+def render_markdown_report(
+    result: AnalysisResult, root: str | Path, context: ReportContext | None = None
+) -> str:
     """Render a deterministic Markdown summary of a repository analysis."""
-    languages = Counter(item.language for item in result.files)
-    total_lines = sum(item.line_count for item in result.files)
-    internal = [item for item in result.dependencies if item.kind == "internal-python-import"]
-    findings = sorted(result.findings, key=lambda item: (item.file_path, item.line or 0, item.rule_id))
-    symbols = sorted(result.symbols, key=lambda item: (item.file_path, item.line, item.kind, item.name))
-    metrics = sorted(result.module_metrics, key=lambda item: item.file_path)
-    complexity = sorted(result.complexity, key=lambda item: (item.file_path, item.line, item.name))
-    score = calculate_health_score(result)
+    context = context or build_report_context(result, root)
+    languages = context.languages
+    total_lines = context.total_lines
+    internal = context.internal_dependencies
+    findings = context.findings
+    symbols = context.symbols
+    metrics = context.module_metrics
+    complexity = context.complexity
+    score = context.health_score
 
     lines = [
         "# RepoMind analysis report",
         "",
-        f"**Repository:** `{Path(root).expanduser().resolve()}`",
+        f"**Repository:** `{context.root}`",
         f"**Source files:** {len(result.files)}",
         f"**Total lines:** {total_lines}",
         f"**Internal dependencies:** {len(internal)}",
         f"**Python symbols:** {len(symbols)}",
         f"**Python modules measured:** {len(metrics)}",
         f"**Findings:** {len(findings)}",
-        f"**Analysis health score:** {score}/100 ({health_label(score)})",
+        f"**Analysis health score:** {score}/100 ({context.health_label})",
         "",
         "> The score is a triage indicator based on finding severity, not a complete measure of code quality.",
         "",
@@ -36,7 +38,7 @@ def render_markdown_report(result: AnalysisResult, root: str | Path) -> str:
         "",
     ]
     if languages:
-        lines.extend(f"- **{name}:** {count} file(s)" for name, count in sorted(languages.items()))
+        lines.extend(f"- **{name}:** {count} file(s)" for name, count in languages)
     else:
         lines.append("- No supported source files found.")
 
@@ -92,7 +94,7 @@ def render_markdown_report(result: AnalysisResult, root: str | Path) -> str:
 
     lines.extend(["", "## Internal dependencies", ""])
     if internal:
-        for edge in sorted(internal, key=lambda item: (item.source, item.target)):
+        for edge in internal:
             lines.append(f"- `{edge.source}` → `{edge.target}`")
     else:
         lines.append("No internal Python dependencies detected.")

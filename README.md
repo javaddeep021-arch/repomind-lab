@@ -24,7 +24,8 @@ Implemented:
 - Clickable graph nodes that jump to expandable module details, including imports, importers, fan-in, and fan-out.
 - Deduplicated dependency edges for readable graph output.
 - Syntax-error findings with file and line information.
-- Text, JSON, Markdown, HTML, and optional PDF command-line reports.
+- Shared report context for consistent summaries and ordering across text, JSON, Markdown, HTML, and optional PDF outputs.
+- Lazy report rendering: only requested formats are generated, with PDF dependency preflight before any report file is written.
 - Unit tests for scanning, imports, symbol extraction, dependency resolution, cycle detection, graph export, module metrics, architecture rules, and all report formats.
 
 ## Analysis configuration

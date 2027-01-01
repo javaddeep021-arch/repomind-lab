@@ -133,3 +133,40 @@ def test_cli_loads_custom_config_file(tmp_path, monkeypatch, capsys):
     assert main() == 0
     report = json.loads(capsys.readouterr().out)
     assert [item["path"] for item in report["files"]] == ["one.py"]
+def test_cli_only_renders_requested_formats(tmp_path, monkeypatch, capsys):
+    import repomind.cli.main as cli
+
+    (tmp_path / "sample.py").write_text("pass\n", encoding="utf-8")
+    output = tmp_path / "report.md"
+
+    def unexpected(*args, **kwargs):
+        raise AssertionError("unrequested renderer was invoked")
+
+    monkeypatch.setattr(cli, "render_html_report", unexpected)
+    monkeypatch.setattr(cli, "render_dependency_graph_dot", unexpected)
+    monkeypatch.setattr("sys.argv", ["repomind", "analyze", str(tmp_path), "--markdown", str(output)])
+
+    assert cli.main() == 0
+    assert output.is_file()
+    assert "Markdown report written to:" in capsys.readouterr().out
+
+
+def test_missing_pdf_dependency_preflight_writes_no_other_reports(tmp_path, monkeypatch, capsys):
+    import repomind.cli.main as cli
+
+    (tmp_path / "sample.py").write_text("pass\n", encoding="utf-8")
+    markdown = tmp_path / "report.md"
+    pdf = tmp_path / "report.pdf"
+
+    def missing_reportlab():
+        raise RuntimeError("PDF reporting requires ReportLab")
+
+    monkeypatch.setattr(cli, "ensure_pdf_available", missing_reportlab)
+    monkeypatch.setattr("sys.argv", [
+        "repomind", "analyze", str(tmp_path), "--markdown", str(markdown), "--pdf", str(pdf)
+    ])
+
+    assert cli.main() == 2
+    assert not markdown.exists()
+    assert not pdf.exists()
+    assert "requires ReportLab" in capsys.readouterr().out
