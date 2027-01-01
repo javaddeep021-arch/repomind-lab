@@ -10,7 +10,7 @@ def calculate_health_score(result: AnalysisResult) -> int:
     The score is a triage indicator, not a substitute for code review.
     """
     deductions = {"error": 10, "warning": 5, "info": 1}
-    penalty = sum(deductions.get(item.severity.lower(), 0) for item in result.findings)
+    penalty = sum(deductions.get(item.severity.value, 0) for item in result.findings)
     return max(0, 100 - penalty)
 
 

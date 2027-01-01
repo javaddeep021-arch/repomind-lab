@@ -9,6 +9,7 @@ def test_cli_emits_json_report(tmp_path, monkeypatch, capsys):
 
     assert main() == 0
     report = json.loads(capsys.readouterr().out)
+    assert report["schema_version"] == 1
     assert report["file_count"] == 1
     assert report["total_lines"] == 1
     assert report["languages"] == {"python": 1}
@@ -170,3 +171,17 @@ def test_missing_pdf_dependency_preflight_writes_no_other_reports(tmp_path, monk
     assert not markdown.exists()
     assert not pdf.exists()
     assert "requires ReportLab" in capsys.readouterr().out
+
+
+def test_json_report_separates_raw_imports_and_internal_dependencies(tmp_path, monkeypatch, capsys):
+    (tmp_path / "app.py").write_text("import json\nfrom core import run\nfrom core.missing import missing\n", encoding="utf-8")
+    (tmp_path / "core.py").write_text("def run(): pass\n", encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["repomind", "analyze", str(tmp_path), "--json"])
+
+    assert main() == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["schema_version"] == 1
+    assert len(report["imports"]) == 3
+    assert len(report["dependencies"]) == 1
+    assert report["unresolved_import_count"] == 1
+    assert report["unresolved_imports"][0]["target"] == "core.missing"

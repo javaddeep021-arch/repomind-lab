@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from typing import Protocol
 
-from repomind.application.use_cases.analyze_repository import analyze_repository
+from repomind.api import analyze_repository
 from repomind.domain.config import AnalysisConfig
 from repomind.reporting.dependency_graph import render_dependency_graph_dot
 from repomind.reporting.markdown import render_markdown_report
@@ -86,45 +86,21 @@ def write_requested_reports(args: argparse.Namespace, result, context: ReportCon
 
 
 def build_json_report(args: argparse.Namespace, result, context: ReportContext) -> dict:
-    return {
+    report = result.to_dict()
+    report.update({
         "root": str(context.root),
         "file_count": len(result.files),
         "total_lines": context.total_lines,
         "languages": dict(context.languages),
-        "files": [
-            {"path": item.path.as_posix(), "language": item.language, "line_count": item.line_count}
-            for item in result.files
-        ],
-        "symbols": [
-            {"name": item.name, "kind": item.kind, "file_path": item.file_path,
-             "line": item.line, "end_line": item.end_line, "parent": item.parent}
-            for item in context.symbols
-        ],
         "symbol_count": len(context.symbols),
         "complexity_count": len(context.complexity),
-        "complexity": [
-            {"name": item.name, "file_path": item.file_path, "line": item.line,
-             "end_line": item.end_line, "score": item.score, "level": item.level}
-            for item in context.complexity
-        ],
-        "module_metrics": [
-            {"file_path": item.file_path, "fan_in": item.fan_in, "fan_out": item.fan_out}
-            for item in context.module_metrics
-        ],
-        "dependencies": [
-            {"source": item.source, "target": item.target, "kind": item.kind}
-            for item in result.dependencies
-        ],
         "raw_import_count": len(context.raw_imports),
         "internal_dependency_count": len(context.internal_dependencies),
-        "findings": [
-            {"rule_id": item.rule_id, "message": item.message, "file_path": item.file_path,
-             "line": item.line, "severity": item.severity}
-            for item in context.findings
-        ],
+        "unresolved_import_count": context.unresolved_import_count,
         "health_score": context.health_score,
         "health_label": context.health_label,
-    }
+    })
+    return report
 
 
 def print_text_report(args: argparse.Namespace, result, context: ReportContext) -> None:
@@ -137,6 +113,7 @@ def print_text_report(args: argparse.Namespace, result, context: ReportContext) 
     print(f"Python modules measured: {len(context.module_metrics)}")
     print(f"Python imports: {len(context.raw_imports)}")
     print(f"Internal dependencies: {len(context.internal_dependencies)}")
+    print(f"Unresolved local imports: {context.unresolved_import_count}")
     print(f"Findings: {len(context.findings)}")
     for finding in context.findings:
         location = f":{finding.line}" if finding.line else ""

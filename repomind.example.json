@@ -7,7 +7,7 @@
     "max_source_file_bytes": 1000000
   },
   "architecture": {
-    "layers": ["domain", "application", "analysis", "infrastructure", "reporting", "cli"]
+    "layers": ["domain", "analysis", "application", "infrastructure", "reporting", "cli"]
   },
   "complexity": {
     "warning_threshold": 10,

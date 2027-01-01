@@ -9,11 +9,7 @@ from repomind.domain.models import Dependency
 
 def dependency_graph_data(dependencies: list[Dependency]) -> dict[str, list[dict[str, str]]]:
     """Return a stable, JSON-serializable representation of internal dependencies."""
-    edge_pairs = {
-        (edge.source, edge.target)
-        for edge in dependencies
-        if edge.kind == "internal-python-import"
-    }
+    edge_pairs = {(edge.source, edge.target) for edge in dependencies}
     edges = [
         {"source": source, "target": target}
         for source, target in sorted(edge_pairs)

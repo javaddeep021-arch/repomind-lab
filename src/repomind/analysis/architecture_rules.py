@@ -47,8 +47,6 @@ def check_architecture_rules(
         return next((part for part in parts if part in order), None)
 
     for edge in dependencies:
-        if edge.kind != "internal-python-import":
-            continue
         source_layer = layer_for(edge.source)
         target_layer = layer_for(edge.target)
         if source_layer is None or target_layer is None:

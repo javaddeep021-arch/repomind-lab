@@ -4,7 +4,8 @@ import ast
 from pathlib import Path
 
 from repomind.domain.models import SourceFile, Symbol
-from repomind.infrastructure.python_ast.parser import ParsedPythonModule, parse_python_modules
+from repomind.application.ports import ParsedPythonModule
+from repomind.infrastructure.python_ast.parser import parse_python_modules
 
 
 class _SymbolVisitor(ast.NodeVisitor):

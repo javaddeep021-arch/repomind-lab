@@ -10,10 +10,8 @@ from repomind.reporting.markdown import render_markdown_report
 def test_report_context_centralizes_sorting_and_health(tmp_path):
     result = AnalysisResult(
         files=[SourceFile(Path("z.py"), "python", 4), SourceFile(Path("a.py"), "python", 2)],
-        dependencies=[
-            Dependency("z.py", "b.py", "internal-python-import"),
-            Dependency("a.py", "external", "python-import"),
-        ],
+        imports=[Dependency("a.py", "external", "python-import")],
+        dependencies=[Dependency("z.py", "b.py", "internal-python-import")],
         findings=[
             Finding("Z001", "later", "z.py", 3, "warning"),
             Finding("A001", "earlier", "a.py", 1, "error"),

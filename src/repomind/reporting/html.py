@@ -123,6 +123,7 @@ footer {{ text-align: center; color: #697386; padding: 20px; }}
 <div class="card">Source files<strong>{len(result.files)}</strong></div>
 <div class="card">Total lines<strong>{context.total_lines}</strong></div>
 <div class="card">Python symbols<strong>{len(symbols)}</strong></div>
+<div class="card">Unresolved imports<strong>{context.unresolved_import_count}</strong></div>
 <div class="card">Findings<strong>{len(findings)}</strong></div>
 <div class="card">Health score<strong>{score}/100</strong></div>
 </div>

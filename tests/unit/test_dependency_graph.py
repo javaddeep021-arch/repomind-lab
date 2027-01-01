@@ -7,14 +7,17 @@ from repomind.reporting.dependency_graph import (
 )
 
 
-def test_graph_data_is_sorted_and_contains_internal_edges_only():
+def test_graph_data_sorts_resolved_internal_dependencies():
     dependencies = [
         Dependency("z.py", "a.py", "internal-python-import"),
-        Dependency("x.py", "external", "python-import"),
+        Dependency("b.py", "c.py", "internal-python-import"),
     ]
     assert dependency_graph_data(dependencies) == {
-        "nodes": ["a.py", "z.py"],
-        "edges": [{"source": "z.py", "target": "a.py"}],
+        "nodes": ["a.py", "b.py", "c.py", "z.py"],
+        "edges": [
+            {"source": "b.py", "target": "c.py"},
+            {"source": "z.py", "target": "a.py"},
+        ],
     }
 
 

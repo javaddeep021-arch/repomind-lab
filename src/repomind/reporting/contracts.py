@@ -19,6 +19,7 @@ class ReportContext:
     total_lines: int
     raw_imports: tuple[Dependency, ...]
     internal_dependencies: tuple[Dependency, ...]
+    unresolved_import_count: int
     findings: tuple[Finding, ...]
     symbols: tuple[Symbol, ...]
     module_metrics: tuple[ModuleMetrics, ...]
@@ -31,12 +32,10 @@ def build_report_context(result: AnalysisResult, root: str | Path) -> ReportCont
     """Compute shared summaries and stable ordering once per analysis run."""
     languages = Counter(item.language for item in result.files)
     raw_imports = tuple(sorted(
-        (item for item in result.dependencies if item.kind != "internal-python-import"),
-        key=lambda item: (item.source, item.target, item.kind),
+        result.imports, key=lambda item: (item.source, item.target, item.kind)
     ))
     internal = tuple(sorted(
-        (item for item in result.dependencies if item.kind == "internal-python-import"),
-        key=lambda item: (item.source, item.target),
+        result.dependencies, key=lambda item: (item.source, item.target, item.kind)
     ))
     findings = tuple(sorted(
         result.findings, key=lambda item: (item.file_path, item.line or 0, item.rule_id)
@@ -55,6 +54,7 @@ def build_report_context(result: AnalysisResult, root: str | Path) -> ReportCont
         total_lines=sum(item.line_count for item in result.files),
         raw_imports=raw_imports,
         internal_dependencies=internal,
+        unresolved_import_count=len(result.unresolved_imports),
         findings=findings,
         symbols=symbols,
         module_metrics=metrics,

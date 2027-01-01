@@ -51,7 +51,7 @@ RepoMind loads an optional `repomind.json` from the repository root. Existing ar
 
 `scan.include` is optional; when non-empty, only matching repository-relative paths are scanned. Exclude patterns take precedence. `excluded_dirs` controls directory names omitted during traversal, and `max_source_file_bytes` limits individual source files. Complexity thresholds are positive integers, with the error threshold greater than the warning threshold. Invalid configuration is reported as a CLI error (exit code 2). `repomind.example.json` is the complete starter template.
 
-The architecture layer list is ordered from innermost to outermost. A layer may depend on itself or any earlier layer, but not on a later layer. RepoMind reports an `ARCH001` warning when an internal Python dependency points outward. Files that do not belong to a configured layer are ignored. If no configuration file defines architecture layers, architecture checks are disabled.
+The architecture layer list is ordered from innermost to outermost. A layer may depend on itself or any earlier layer, but not on a later layer. RepoMind reports an `ARCH001` warning when an internal Python dependency points outward, and a `CYC001` warning for circular dependencies. `ARCH001` was previously also used for cycles; cycle findings now use `CYC001`. JSON reports use schema version 1 and distinguish raw `imports` from resolved internal `dependencies` (`raw_imports` remains a compatibility alias in Python). Files that do not belong to a configured layer are ignored. If no configuration file defines architecture layers, architecture checks are disabled.
 
 ## Requirements
 

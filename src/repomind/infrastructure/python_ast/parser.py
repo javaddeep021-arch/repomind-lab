@@ -2,20 +2,10 @@ from __future__ import annotations
 
 import ast
 import tokenize
-from dataclasses import dataclass
 from pathlib import Path
 
+from repomind.application.ports import ParsedPythonModule
 from repomind.domain.models import Finding, SourceFile
-
-
-@dataclass(frozen=True)
-class ParsedPythonModule:
-    """One decoded and parsed Python source module plus any ingestion finding."""
-
-    path: str
-    text: str | None
-    tree: ast.Module | None
-    findings: tuple[Finding, ...] = ()
 
 
 def parse_python_modules(root: Path, files: list[SourceFile]) -> list[ParsedPythonModule]:
