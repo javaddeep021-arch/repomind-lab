@@ -4,6 +4,14 @@ All notable RepoMind changes are documented here.
 
 ## [Unreleased]
 
+- Continue with coupling hotspot analysis and oversized-module diagnostics.
+
+## [0.13.0] — In development
+
+### Added
+- Compare current findings against a saved JSON baseline; report new/resolved findings and health-score delta.
+- Ignore line-only shifts when matching findings across snapshots.
+
 ## [0.12.0] — 2027-01-01
 
 ### Added

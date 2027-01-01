@@ -26,6 +26,7 @@ Implemented:
 - Syntax-error findings with file and line information.
 - Shared report context for consistent summaries and ordering across text, JSON, Markdown, HTML, and optional PDF outputs.
 - Lazy report rendering: only requested formats are generated, with PDF dependency preflight before any report file is written.
+- Baseline comparison to identify newly introduced and resolved findings and track health-score changes between JSON snapshots.
 - Unit tests for scanning, imports, symbol extraction, dependency resolution, cycle detection, graph export, module metrics, architecture rules, and all report formats.
 
 ## Analysis configuration
@@ -84,6 +85,14 @@ Load a specific configuration file:
 Print a JSON report including symbols, module metrics, and per-function complexity:
 
     repomind analyze . --json
+
+Save a baseline snapshot, then compare future analyses against it:
+
+    mkdir -p reports
+    repomind analyze . --json > reports/baseline.json
+    repomind analyze . --baseline reports/baseline.json --json
+
+Baseline comparison reports new and resolved findings plus the health-score delta. Finding identity uses rule ID, repository-relative file path, and message; line-number-only changes do not count as new findings. Baselines must use the same JSON schema version as the current RepoMind release.
 
 Write a Markdown report:
 
