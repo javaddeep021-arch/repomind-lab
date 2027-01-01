@@ -2,7 +2,7 @@
 
 RepoMind uses a layered architecture:
 
-- Domain: framework-independent data models, rule definitions, severity vocabulary, and serialization contracts.
+- Domain: framework-independent data models, rule definitions, severity vocabulary, serialization contracts, and validated configuration. JSON configuration loading is isolated in `domain.config_loader`, while `domain.config` owns the immutable `AnalysisConfig` model.
 - Analysis: deterministic rules and calculations over domain data. Python dependency resolution and cycle detection are separate modules with focused responsibilities.
 - Application: coordinates analysis workflows through ports.
 - Infrastructure: filesystem access and language-specific adapters.
