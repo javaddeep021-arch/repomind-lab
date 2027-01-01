@@ -20,6 +20,7 @@ class AnalysisConfig:
     complexity_error_threshold: int = 20
     max_source_file_bytes: int = MAX_SOURCE_FILE_BYTES
     coupling_warning_threshold: int = 8
+    size_warning_threshold_lines: int = 500
 
     @classmethod
     def from_file(cls, path: str | Path) -> "AnalysisConfig":
@@ -37,8 +38,9 @@ class AnalysisConfig:
         complexity = data.get("complexity", {})
         architecture = data.get("architecture", {})
         coupling = data.get("coupling", {})
-        if not isinstance(scan, dict) or not isinstance(complexity, dict) or not isinstance(architecture, dict) or not isinstance(coupling, dict):
-            raise ValueError("'scan', 'complexity', 'coupling', and 'architecture' must be JSON objects.")
+        size = data.get("size", {})
+        if not all(isinstance(value, dict) for value in (scan, complexity, architecture, coupling, size)):
+            raise ValueError("'scan', 'complexity', 'coupling', 'size', and 'architecture' must be JSON objects.")
 
         excluded = scan.get("excluded_dirs", sorted(DEFAULT_EXCLUDED_DIRS))
         include = scan.get("include", [])
@@ -48,6 +50,7 @@ class AnalysisConfig:
         error = complexity.get("error_threshold", 20)
         max_bytes = scan.get("max_source_file_bytes", MAX_SOURCE_FILE_BYTES)
         coupling_warning = coupling.get("warning_threshold", 8)
+        size_warning = size.get("warning_threshold_lines", 500)
         for name, value in (("scan.excluded_dirs", excluded), ("scan.include", include), ("scan.exclude", exclude)):
             if not isinstance(value, list) or any(not isinstance(item, str) or not item.strip() for item in value):
                 raise ValueError(f"'{name}' must be a list of non-empty strings.")
@@ -61,8 +64,10 @@ class AnalysisConfig:
             raise ValueError("'scan.max_source_file_bytes' must be a positive integer.")
         if type(coupling_warning) is not int or coupling_warning < 1:
             raise ValueError("'coupling.warning_threshold' must be a positive integer.")
+        if type(size_warning) is not int or size_warning < 1:
+            raise ValueError("'size.warning_threshold_lines' must be a positive integer.")
         return cls(frozenset(excluded), tuple(include), tuple(exclude), tuple(layers) if layers is not None else None,
-                   warning, error, max_bytes, coupling_warning)
+                   warning, error, max_bytes, coupling_warning, size_warning)
 
     def with_cli_patterns(
         self, include: list[str] | None = None, exclude: list[str] | None = None
@@ -70,4 +75,5 @@ class AnalysisConfig:
         return AnalysisConfig(self.excluded_dirs, self.include_patterns + tuple(include or ()),
                               self.exclude_patterns + tuple(exclude or ()), self.architecture_layers,
                               self.complexity_warning_threshold, self.complexity_error_threshold,
-                              self.max_source_file_bytes, self.coupling_warning_threshold)
+                              self.max_source_file_bytes, self.coupling_warning_threshold,
+                              self.size_warning_threshold_lines)

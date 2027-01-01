@@ -7,6 +7,7 @@ from repomind.analysis.complexity_rules import check_complexity
 from repomind.analysis.coupling_rules import check_coupling_hotspots
 from repomind.analysis.dependencies import find_circular_dependencies, resolve_python_dependencies
 from repomind.analysis.module_metrics import calculate_module_metrics
+from repomind.analysis.size_rules import check_oversized_modules
 from repomind.application.ports import AnalysisServices
 from repomind.domain.config import AnalysisConfig
 from repomind.domain.models import AnalysisResult
@@ -27,6 +28,9 @@ def run_analysis(
     result.dependencies.extend(internal)
     result.unresolved_imports.extend(resolution.unresolved_imports)
     result.findings.extend(parser_findings)
+    result.findings.extend(check_oversized_modules(
+        result.files, warning_threshold_lines=config.size_warning_threshold_lines,
+    ))
     result.findings.extend(resolution.findings)
     result.findings.extend(find_circular_dependencies(internal))
     layers = list(config.architecture_layers) if config.architecture_layers is not None else None

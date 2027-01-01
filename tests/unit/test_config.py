@@ -90,3 +90,32 @@ def test_analysis_emits_configured_coupling_finding(tmp_path):
     result = analyze_repository(tmp_path)
     findings = [item for item in result.findings if item.rule_id == "COUPLING001"]
     assert {item.file_path for item in findings} == {"a.py", "b.py"}
+
+
+def test_loads_and_validates_module_size_threshold(tmp_path):
+    path = tmp_path / "repomind.json"
+    path.write_text('{"size": {"warning_threshold_lines": 120}}', encoding="utf-8")
+    config = AnalysisConfig.from_file(path)
+    assert config.size_warning_threshold_lines == 120
+    assert config.with_cli_patterns().size_warning_threshold_lines == 120
+
+    path.write_text('{"size": {"warning_threshold_lines": 0}}', encoding="utf-8")
+    with pytest.raises(ValueError, match="size.warning_threshold_lines"):
+        AnalysisConfig.from_file(path)
+    path.write_text('{"size": {"warning_threshold_lines": true}}', encoding="utf-8")
+    with pytest.raises(ValueError, match="size.warning_threshold_lines"):
+        AnalysisConfig.from_file(path)
+
+
+def test_analysis_emits_configured_oversized_module_finding(tmp_path):
+    from repomind.api import analyze_repository
+
+    (tmp_path / "large.py").write_text("value = 1\n" * 12, encoding="utf-8")
+    (tmp_path / "repomind.json").write_text(
+        '{"size": {"warning_threshold_lines": 10}}', encoding="utf-8"
+    )
+
+    result = analyze_repository(tmp_path)
+    findings = [item for item in result.findings if item.rule_id == "SIZE001"]
+    assert len(findings) == 1
+    assert findings[0].file_path == "large.py"

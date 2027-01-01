@@ -4,21 +4,16 @@ All notable RepoMind changes are documented here.
 
 ## [Unreleased]
 
-- Continue with oversized-module diagnostics and richer graph-level hotspot analysis.
-
-## [0.14.0] — In development
-
-### Added
-- Configurable `COUPLING001` findings for modules whose combined fan-in and fan-out reaches the configured threshold.
-- Coupling scores in JSON, Markdown, HTML, and PDF reports; hotspot summary in CLI output.
-
-- Continue with coupling hotspot analysis and oversized-module diagnostics.
+- Continue with graph-level highly connected component analysis.
 
 ## [0.13.0] — In development
 
 ### Added
 - Compare current findings against a saved JSON baseline; report new/resolved findings and health-score delta.
 - Ignore line-only shifts when matching findings across snapshots.
+- Configurable `COUPLING001` warnings for modules whose combined fan-in and fan-out reaches the configured threshold.
+- Coupling scores in JSON, Markdown, HTML, and PDF reports; hotspot summary in CLI output.
+- Configurable `SIZE001` warnings for source files at or above a physical-line threshold (default 500).
 
 ## [0.12.0] — 2027-01-01
 
