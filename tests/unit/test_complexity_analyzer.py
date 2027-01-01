@@ -80,6 +80,20 @@ def test_analyzes_async_functions_and_async_for(tmp_path):
     assert [(item.name, item.score) for item in results] == [("fetch", 3)]
 
 
+def test_counts_assertions_and_comprehension_branches(tmp_path):
+    results = _analyze(
+        tmp_path,
+        "def build(items):\n"
+        "    assert items\n"
+        "    listed = [item for item in items if item]\n"
+        "    unique = {item for item in items if item}\n"
+        "    mapped = {item: item for item in items if item}\n"
+        "    generated = (item for item in items if item)\n"
+        "    return listed, unique, mapped, generated\n",
+    )
+    assert [(item.name, item.score) for item in results] == [("build", 10)]
+
+
 def test_skips_invalid_python_and_non_python_files(tmp_path):
     (tmp_path / "broken.py").write_text("def broken(:\n", encoding="utf-8")
     files = [

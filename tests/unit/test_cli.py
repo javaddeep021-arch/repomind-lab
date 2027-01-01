@@ -13,6 +13,8 @@ def test_cli_emits_json_report(tmp_path, monkeypatch, capsys):
     assert report["total_lines"] == 1
     assert report["languages"] == {"python": 1}
     assert report["files"][0]["path"] == "hello.py"
+    assert report["health_score"] == 100
+    assert report["health_label"] == "excellent"
 
 
 def test_cli_returns_error_for_missing_directory(tmp_path, monkeypatch, capsys):

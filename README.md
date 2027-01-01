@@ -14,6 +14,7 @@ Implemented:
 - Per-module fan-in and fan-out metrics based on unique internal Python dependencies.
 - Cyclomatic complexity scores for synchronous and asynchronous Python functions and methods, calculated safely from AST.
 - JSON and Markdown complexity reports with low, moderate, high, and very high labels.
+- A transparent 0–100 analysis health indicator based on finding severity.
 - Configurable architecture dependency-direction checks. Invalid configuration is reported as a clear CLI error.
 - Dependency graph export in Graphviz DOT format.
 - Syntax-error findings with file and line information.
@@ -71,6 +72,10 @@ RepoMind calculates cyclomatic complexity for each Python function and method us
 Complexity labels are descriptive: low (1–5), moderate (6–10), high (11–20), and very high (21+). The numeric score is authoritative.
 
 Python source is inspected with the standard-library AST parser. RepoMind never imports or executes scanned project code.
+
+## Analysis health score
+
+The Markdown report includes a 0–100 triage indicator. Each error finding deducts 10 points, each warning deducts 5, and each info finding deducts 1; the score is clamped at zero. Labels are excellent (90–100), good (75–89), needs attention (50–74), and critical (0–49). This indicator summarizes reported findings only; it is not a complete measure of maintainability, correctness, or security.
 
 ## Tests
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
+from repomind.analysis.health import calculate_health_score, health_label
 from repomind.domain.models import AnalysisResult
 
 
@@ -15,6 +16,7 @@ def render_markdown_report(result: AnalysisResult, root: str | Path) -> str:
     symbols = sorted(result.symbols, key=lambda item: (item.file_path, item.line, item.kind, item.name))
     metrics = sorted(result.module_metrics, key=lambda item: item.file_path)
     complexity = sorted(result.complexity, key=lambda item: (item.file_path, item.line, item.name))
+    score = calculate_health_score(result)
 
     lines = [
         "# RepoMind analysis report",
@@ -26,6 +28,9 @@ def render_markdown_report(result: AnalysisResult, root: str | Path) -> str:
         f"**Python symbols:** {len(symbols)}",
         f"**Python modules measured:** {len(metrics)}",
         f"**Findings:** {len(findings)}",
+        f"**Analysis health score:** {score}/100 ({health_label(score)})",
+        "",
+        "> The score is a triage indicator based on finding severity, not a complete measure of code quality.",
         "",
         "## Languages",
         "",

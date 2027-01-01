@@ -39,6 +39,22 @@ def test_analysis_does_not_execute_python_code(tmp_path: Path):
     assert not marker.exists()
 
 
+def test_repository_analysis_reports_high_complexity_functions(tmp_path: Path):
+    branches = "\n".join(f"    if value == {index}:\n        value += 1" for index in range(11))
+    (tmp_path / "complex.py").write_text(
+        f"def complicated(value):\n{branches}\n    return value\n",
+        encoding="utf-8",
+    )
+
+    result = analyze_repository(tmp_path)
+
+    findings = [item for item in result.findings if item.rule_id == "COMPLEXITY001"]
+    assert len(findings) == 1
+    assert findings[0].file_path == "complex.py"
+    assert findings[0].line == 1
+    assert findings[0].severity == "warning"
+
+
 def test_non_python_files_are_ignored_by_ast_analyzer(tmp_path: Path):
     dependencies, findings = analyze_python_imports(
         tmp_path, [SourceFile(Path("app.js"), "javascript", 1)]

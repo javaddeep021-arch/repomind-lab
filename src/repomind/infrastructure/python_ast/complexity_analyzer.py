@@ -42,6 +42,28 @@ class _DecisionCounter(ast.NodeVisitor):
         self.score += max(0, len(node.cases) - 1)
         self.generic_visit(node)
 
+    def visit_Assert(self, node: ast.Assert) -> None:
+        self.score += 1
+        self.generic_visit(node)
+
+    def _visit_comprehension(self, node: ast.AST) -> None:
+        generators = getattr(node, "generators", ())
+        self.score += len(generators)
+        self.score += sum(len(generator.ifs) for generator in generators)
+        self.generic_visit(node)
+
+    def visit_ListComp(self, node: ast.ListComp) -> None:
+        self._visit_comprehension(node)
+
+    def visit_SetComp(self, node: ast.SetComp) -> None:
+        self._visit_comprehension(node)
+
+    def visit_DictComp(self, node: ast.DictComp) -> None:
+        self._visit_comprehension(node)
+
+    def visit_GeneratorExp(self, node: ast.GeneratorExp) -> None:
+        self._visit_comprehension(node)
+
     def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
         return
 

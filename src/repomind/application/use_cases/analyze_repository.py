@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from repomind.analysis.architecture_rules import check_architecture_rules, load_architecture_layers
+from repomind.analysis.complexity_rules import check_complexity
 from repomind.analysis.dependencies import (
     find_circular_dependencies,
     resolve_internal_dependencies,
@@ -27,4 +28,5 @@ def analyze_repository(root: str | Path) -> AnalysisResult:
     result.symbols.extend(analyze_python_symbols(resolved_root, result.files))
     result.module_metrics.extend(calculate_module_metrics(result.files, internal))
     result.complexity.extend(analyze_python_complexity(resolved_root, result.files))
+    result.findings.extend(check_complexity(result.complexity))
     return result
