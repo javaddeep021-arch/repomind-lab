@@ -2,7 +2,7 @@
 
 A lightweight, local-first tool for inspecting source-code repositories. It discovers source files, identifies languages, counts lines, and extracts Python symbols, import dependencies, module-coupling metrics, function complexity, and configurable architecture-rule violations.
 
-## Status: 0.8.0 — Python Function Complexity Analysis
+## Status: 0.10.0 — Interactive Dependency Graph and HTML Reporting
 
 Implemented:
 - Source-file discovery with configurable excluded directories.
@@ -17,8 +17,11 @@ Implemented:
 - A transparent 0–100 analysis health indicator based on finding severity.
 - Configurable architecture dependency-direction checks. Invalid configuration is reported as a clear CLI error.
 - Dependency graph export in Graphviz DOT format.
+- Standalone HTML analysis reports with an embedded SVG dependency graph.
+- Clickable graph nodes that jump to expandable module details, including imports, importers, fan-in, and fan-out.
+- Deduplicated dependency edges for readable graph output.
 - Syntax-error findings with file and line information.
-- Text, JSON, and Markdown command-line reports.
+- Text, JSON, Markdown, and HTML command-line reports.
 - Unit tests for scanning, imports, symbol extraction, dependency resolution, cycle detection, graph export, module metrics, architecture rules, and Markdown reporting.
 
 ## Architecture configuration
@@ -56,6 +59,10 @@ Print a JSON report including symbols, module metrics, and per-function complexi
 Write a Markdown report:
 
     repomind analyze . --markdown reports/analysis.md
+
+Write a standalone HTML report with a clickable dependency graph:
+
+    repomind analyze . --html reports/analysis.html
 
 Export the internal dependency graph:
 
