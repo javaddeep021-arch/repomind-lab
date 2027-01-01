@@ -6,6 +6,7 @@ from repomind.analysis.architecture_rules import check_architecture_rules
 from repomind.analysis.complexity_rules import check_complexity
 from repomind.analysis.coupling_rules import check_coupling_hotspots
 from repomind.analysis.dependencies import find_circular_dependencies, resolve_python_dependencies
+from repomind.analysis.decomposition_rules import check_decomposition_candidates
 from repomind.analysis.module_metrics import calculate_module_metrics
 from repomind.analysis.graph_components import check_highly_connected_components
 from repomind.analysis.size_rules import check_oversized_modules
@@ -47,6 +48,12 @@ def run_analysis(
         result.module_metrics, warning_threshold=config.coupling_warning_threshold,
     ))
     result.complexity.extend(services.python_analyzer.complexity(resolved_root, result.files, modules))
+    result.findings.extend(check_decomposition_candidates(
+        result.files, result.symbols, result.complexity,
+        min_lines=config.decomposition_min_lines,
+        min_top_level_symbols=config.decomposition_min_top_level_symbols,
+        min_complexity=config.decomposition_min_complexity,
+    ))
     result.findings.extend(check_complexity(
         result.complexity,
         warning_threshold=config.complexity_warning_threshold,
