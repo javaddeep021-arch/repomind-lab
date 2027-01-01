@@ -40,6 +40,75 @@ def _matches_glob(relative_path: str, pattern: str) -> bool:
     return any(fnmatchcase(relative_path, candidate) for candidate in candidates)
 
 
+def _is_included_path(
+    relative: Path,
+    excluded_dirs: set[str],
+    include_patterns: tuple[str, ...],
+    exclude_patterns: tuple[str, ...],
+) -> bool:
+    """Return whether a repository-relative path passes directory and glob filters."""
+    if any(part in excluded_dirs for part in relative.parts[:-1]):
+        return False
+    candidate = relative.as_posix()
+    if include_patterns and not any(
+        _matches_glob(candidate, pattern) for pattern in include_patterns
+    ):
+        return False
+    return not any(
+        _matches_glob(candidate, pattern) for pattern in exclude_patterns
+    )
+
+
+def _read_source_file(
+    path: Path, language: str, max_source_file_bytes: int,
+) -> tuple[str | None, bool]:
+    """Read a supported file; flag unreadable Python for parser diagnostics."""
+    try:
+        if path.stat().st_size > max_source_file_bytes:
+            return None, False
+        if language == "python":
+            try:
+                with tokenize.open(path) as stream:
+                    return stream.read(), False
+            except (UnicodeDecodeError, OSError, SyntaxError):
+                return None, True
+        return path.read_text(encoding="utf-8"), False
+    except (UnicodeDecodeError, OSError):
+        return None, False
+
+
+def _source_file_for_path(
+    path: Path,
+    repository: Path,
+    excluded_dirs: set[str],
+    include_patterns: tuple[str, ...],
+    exclude_patterns: tuple[str, ...],
+    max_source_file_bytes: int,
+) -> SourceFile | None:
+    """Build a source-file record when a path passes all scan filters."""
+    if path.is_symlink() or not path.is_file():
+        return None
+    relative = path.relative_to(repository)
+    if not _is_included_path(relative, excluded_dirs, include_patterns, exclude_patterns):
+        return None
+    language = LANGUAGE_BY_SUFFIX.get(path.suffix.lower())
+    if language is None:
+        return None
+    content, parser_should_report_error = _read_source_file(
+        path, language, max_source_file_bytes
+    )
+    if parser_should_report_error:
+        return SourceFile(relative, language, 0)
+    if content is None:
+        return None
+    return SourceFile(
+        path=relative,
+        language=language,
+        line_count=len(content.splitlines()),
+        source_text=content if language == "python" else None,
+    )
+
+
 def scan_repository(root: str | Path, *, excluded_dirs: set[str] | None = None,
                     include_patterns: tuple[str, ...] = (), exclude_patterns: tuple[str, ...] = (),
                     max_source_file_bytes: int = MAX_SOURCE_FILE_BYTES) -> AnalysisResult:
@@ -53,35 +122,10 @@ def scan_repository(root: str | Path, *, excluded_dirs: set[str] | None = None,
     excluded = DEFAULT_EXCLUDED_DIRS if excluded_dirs is None else excluded_dirs
     result = AnalysisResult()
     for path in sorted(repository.rglob("*")):
-        if path.is_symlink() or not path.is_file():
-            continue
-        relative = path.relative_to(repository)
-        if any(part in excluded for part in relative.parts[:-1]):
-            continue
-        if include_patterns and not any(_matches_glob(relative.as_posix(), pattern) for pattern in include_patterns):
-            continue
-        if any(_matches_glob(relative.as_posix(), pattern) for pattern in exclude_patterns):
-            continue
-        language = LANGUAGE_BY_SUFFIX.get(path.suffix.lower())
-        if language is None:
-            continue
-        try:
-            if path.stat().st_size > max_source_file_bytes:
-                continue
-            if language == "python":
-                try:
-                    with tokenize.open(path) as stream:
-                        content = stream.read()
-                except (UnicodeDecodeError, OSError, SyntaxError):
-                    # Keep it in the inventory so the parser emits one PY001.
-                    result.files.append(SourceFile(relative, language, 0))
-                    continue
-            else:
-                content = path.read_text(encoding="utf-8")
-        except (UnicodeDecodeError, OSError):
-            continue
-        result.files.append(SourceFile(
-            path=relative, language=language, line_count=len(content.splitlines()),
-            source_text=content if language == "python" else None,
-        ))
+        source_file = _source_file_for_path(
+            path, repository, excluded, include_patterns, exclude_patterns,
+            max_source_file_bytes,
+        )
+        if source_file is not None:
+            result.files.append(source_file)
     return result
