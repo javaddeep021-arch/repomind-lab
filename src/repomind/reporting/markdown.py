@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
+from repomind.analysis.health import calculate_health_score, health_label
 from repomind.domain.models import AnalysisResult
 
 
@@ -14,6 +15,8 @@ def render_markdown_report(result: AnalysisResult, root: str | Path) -> str:
     findings = sorted(result.findings, key=lambda item: (item.file_path, item.line or 0, item.rule_id))
     symbols = sorted(result.symbols, key=lambda item: (item.file_path, item.line, item.kind, item.name))
     metrics = sorted(result.module_metrics, key=lambda item: item.file_path)
+    complexity = sorted(result.complexity, key=lambda item: (item.file_path, item.line, item.name))
+    score = calculate_health_score(result)
 
     lines = [
         "# RepoMind analysis report",
@@ -25,6 +28,9 @@ def render_markdown_report(result: AnalysisResult, root: str | Path) -> str:
         f"**Python symbols:** {len(symbols)}",
         f"**Python modules measured:** {len(metrics)}",
         f"**Findings:** {len(findings)}",
+        f"**Analysis health score:** {score}/100 ({health_label(score)})",
+        "",
+        "> The score is a triage indicator based on finding severity, not a complete measure of code quality.",
         "",
         "## Languages",
         "",
@@ -57,6 +63,21 @@ def render_markdown_report(result: AnalysisResult, root: str | Path) -> str:
             )
     else:
         lines.append("No Python classes or functions detected.")
+
+    lines.extend(["", "## Function complexity", ""])
+    lines.append(f"**Functions analyzed for complexity:** {len(complexity)}")
+    lines.append("")
+    if complexity:
+        lines.extend([
+            "| Function | Location | Score | Level |",
+            "|---|---|---:|---|",
+        ])
+        lines.extend(
+            f"| `{item.name}` | `{item.file_path}:{item.line}-{item.end_line}` | {item.score} | {item.level} |"
+            for item in complexity
+        )
+    else:
+        lines.append("No Python functions analyzed for complexity.")
 
     lines.extend(["", "## Findings", ""])
     if findings:

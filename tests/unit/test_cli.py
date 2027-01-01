@@ -13,6 +13,8 @@ def test_cli_emits_json_report(tmp_path, monkeypatch, capsys):
     assert report["total_lines"] == 1
     assert report["languages"] == {"python": 1}
     assert report["files"][0]["path"] == "hello.py"
+    assert report["health_score"] == 100
+    assert report["health_label"] == "excellent"
 
 
 def test_cli_returns_error_for_missing_directory(tmp_path, monkeypatch, capsys):
@@ -46,3 +48,61 @@ def test_cli_returns_clear_error_for_invalid_architecture_config(tmp_path, monke
     output = capsys.readouterr().out
     assert output.startswith("error:")
     assert "'architecture.layers' must be a non-empty list" in output
+
+
+
+def test_repository_analysis_collects_function_complexity(tmp_path):
+    from repomind.application.use_cases.analyze_repository import analyze_repository
+
+    (tmp_path / "sample.py").write_text(
+        "def plain():\n"
+        "    return 1\n\n"
+        "def branch(flag):\n"
+        "    if flag:\n"
+        "        return 1\n"
+        "    return 0\n",
+        encoding="utf-8",
+    )
+
+    result = analyze_repository(tmp_path)
+
+    assert [(item.name, item.score) for item in result.complexity] == [
+        ("plain", 1),
+        ("branch", 2),
+    ]
+
+
+
+def test_cli_json_includes_function_complexity(tmp_path, monkeypatch, capsys):
+    (tmp_path / "sample.py").write_text(
+        "def decide(flag):\n"
+        "    if flag:\n"
+        "        return 1\n"
+        "    return 0\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("sys.argv", ["repomind", "analyze", str(tmp_path), "--json"])
+
+    assert main() == 0
+    report = json.loads(capsys.readouterr().out)
+
+    assert report["complexity_count"] == 1
+    assert report["complexity"] == [{
+        "name": "decide",
+        "file_path": "sample.py",
+        "line": 1,
+        "end_line": 4,
+        "score": 2,
+        "level": "low",
+    }]
+
+
+def test_cli_json_reports_empty_complexity_collection(tmp_path, monkeypatch, capsys):
+    (tmp_path / "notes.txt").write_text("not Python\n", encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["repomind", "analyze", str(tmp_path), "--json"])
+
+    assert main() == 0
+    report = json.loads(capsys.readouterr().out)
+
+    assert report["complexity_count"] == 0
+    assert report["complexity"] == []

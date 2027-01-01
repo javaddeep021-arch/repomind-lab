@@ -3,12 +3,14 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from repomind.analysis.health import calculate_health_score, health_label
 from repomind.application.use_cases.analyze_repository import analyze_repository
 from repomind.reporting.dependency_graph import render_dependency_graph_dot
 from repomind.reporting.markdown import render_markdown_report
+from repomind.reporting.html import render_html_report
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="repomind", description="Inspect a source repository locally.")
     subparsers = parser.add_subparsers(dest="command", required=True)
     analyze = subparsers.add_parser("analyze", help="Scan source files.")
@@ -16,67 +18,76 @@ def main() -> int:
     analyze.add_argument("--json", action="store_true", help="Print JSON.")
     analyze.add_argument("--graph-dot", metavar="FILE", help="Write the internal dependency graph as a Graphviz DOT file.")
     analyze.add_argument("--markdown", metavar="FILE", help="Write a Markdown analysis report to FILE.")
-    args = parser.parse_args()
+    analyze.add_argument("--html", metavar="FILE", help="Write an HTML analysis report to FILE.")
+    return parser
 
-    try:
-        result = analyze_repository(Path(args.path))
-    except (FileNotFoundError, NotADirectoryError, ValueError) as error:
-        print(f"error: {error}")
-        return 2
 
-    languages = Counter(item.language for item in result.files)
-    total_lines = sum(item.line_count for item in result.files)
-    raw_imports = [item for item in result.dependencies if item.kind != "internal-python-import"]
-    internal = [item for item in result.dependencies if item.kind == "internal-python-import"]
-
-    for output, content, description in (
+def write_requested_reports(args: argparse.Namespace, result, internal: list) -> int:
+    reports = (
         (args.graph_dot, render_dependency_graph_dot(internal), "Dependency graph"),
         (args.markdown, render_markdown_report(result, args.path), "Markdown report"),
-    ):
-        if output:
-            output_path = Path(output).expanduser()
-            try:
-                output_path.parent.mkdir(parents=True, exist_ok=True)
-                output_path.write_text(content, encoding="utf-8")
-            except OSError as error:
-                print(f"error: could not write {description.lower()}: {error}")
-                return 2
-            print(f"{description} written to: {output_path.resolve()}")
+        (args.html, render_html_report(result, args.path), "HTML report"),
+    )
+    for output, content, description in reports:
+        if not output:
+            continue
+        output_path = Path(output).expanduser()
+        try:
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            output_path.write_text(content, encoding="utf-8")
+        except OSError as error:
+            print(f"error: could not write {description.lower()}: {error}")
+            return 2
+        print(f"{description} written to: {output_path.resolve()}")
+    return 0
 
-    if args.json:
-        print(json.dumps({
-            "root": str(Path(args.path).expanduser().resolve()),
-            "file_count": len(result.files),
-            "total_lines": total_lines,
-            "languages": dict(sorted(languages.items())),
-            "files": [
-                {"path": item.path.as_posix(), "language": item.language, "line_count": item.line_count}
-                for item in result.files
-            ],
-            "symbols": [
-                {"name": item.name, "kind": item.kind, "file_path": item.file_path,
-                 "line": item.line, "end_line": item.end_line, "parent": item.parent}
-                for item in result.symbols
-            ],
-            "symbol_count": len(result.symbols),
-            "module_metrics": [
-                {"file_path": item.file_path, "fan_in": item.fan_in, "fan_out": item.fan_out}
-                for item in result.module_metrics
-            ],
-            "dependencies": [
-                {"source": item.source, "target": item.target, "kind": item.kind}
-                for item in result.dependencies
-            ],
-            "raw_import_count": len(raw_imports),
-            "internal_dependency_count": len(internal),
-            "findings": [
-                {"rule_id": item.rule_id, "message": item.message, "file_path": item.file_path,
-                 "line": item.line, "severity": item.severity}
-                for item in result.findings
-            ],
-        }, indent=2))
-        return 0
 
+def build_json_report(args: argparse.Namespace, result, languages: Counter, total_lines: int,
+                      raw_imports: list, internal: list) -> dict:
+    score = calculate_health_score(result)
+    return {
+        "root": str(Path(args.path).expanduser().resolve()),
+        "file_count": len(result.files),
+        "total_lines": total_lines,
+        "languages": dict(sorted(languages.items())),
+        "files": [
+            {"path": item.path.as_posix(), "language": item.language, "line_count": item.line_count}
+            for item in result.files
+        ],
+        "symbols": [
+            {"name": item.name, "kind": item.kind, "file_path": item.file_path,
+             "line": item.line, "end_line": item.end_line, "parent": item.parent}
+            for item in result.symbols
+        ],
+        "symbol_count": len(result.symbols),
+        "complexity_count": len(result.complexity),
+        "complexity": [
+            {"name": item.name, "file_path": item.file_path, "line": item.line,
+             "end_line": item.end_line, "score": item.score, "level": item.level}
+            for item in sorted(result.complexity, key=lambda value: (value.file_path, value.line, value.name))
+        ],
+        "module_metrics": [
+            {"file_path": item.file_path, "fan_in": item.fan_in, "fan_out": item.fan_out}
+            for item in result.module_metrics
+        ],
+        "dependencies": [
+            {"source": item.source, "target": item.target, "kind": item.kind}
+            for item in result.dependencies
+        ],
+        "raw_import_count": len(raw_imports),
+        "internal_dependency_count": len(internal),
+        "findings": [
+            {"rule_id": item.rule_id, "message": item.message, "file_path": item.file_path,
+             "line": item.line, "severity": item.severity}
+            for item in result.findings
+        ],
+        "health_score": score,
+        "health_label": health_label(score),
+    }
+
+
+def print_text_report(args: argparse.Namespace, result, languages: Counter, total_lines: int,
+                      raw_imports: list, internal: list) -> None:
     print(f"RepoMind analysis: {Path(args.path).expanduser().resolve()}")
     print(f"Source files: {len(result.files)}")
     print(f"Total lines:  {total_lines}")
@@ -92,6 +103,29 @@ def main() -> int:
         print(f"  [{finding.severity}] {finding.rule_id} {finding.file_path}{location}: {finding.message}")
     if not languages:
         print("No supported source files found.")
+
+
+def main() -> int:
+    args = build_parser().parse_args()
+    try:
+        result = analyze_repository(Path(args.path))
+    except (FileNotFoundError, NotADirectoryError, ValueError) as error:
+        print(f"error: {error}")
+        return 2
+
+    languages = Counter(item.language for item in result.files)
+    total_lines = sum(item.line_count for item in result.files)
+    raw_imports = [item for item in result.dependencies if item.kind != "internal-python-import"]
+    internal = [item for item in result.dependencies if item.kind == "internal-python-import"]
+
+    write_status = write_requested_reports(args, result, internal)
+    if write_status:
+        return write_status
+    if args.json:
+        report = build_json_report(args, result, languages, total_lines, raw_imports, internal)
+        print(json.dumps(report, indent=2))
+        return 0
+    print_text_report(args, result, languages, total_lines, raw_imports, internal)
     return 0
 
 

@@ -51,3 +51,37 @@ def test_analysis_result_starts_empty():
     assert result.files == []
     assert result.dependencies == []
     assert result.findings == []
+
+
+
+def test_function_complexity_is_immutable_and_analysis_result_starts_empty():
+    from dataclasses import FrozenInstanceError
+
+    import pytest
+
+    from repomind.domain.models import FunctionComplexity
+
+    item = FunctionComplexity(
+        name="Service.run",
+        file_path="src/service.py",
+        line=4,
+        end_line=9,
+        score=3,
+    )
+    assert (item.name, item.file_path, item.line, item.end_line, item.score) == (
+        "Service.run", "src/service.py", 4, 9, 3
+    )
+    with pytest.raises(FrozenInstanceError):
+        item.score = 4
+    assert AnalysisResult().complexity == []
+
+
+
+def test_function_complexity_levels_follow_thresholds():
+    from repomind.domain.models import FunctionComplexity
+
+    expected = {1: "low", 5: "low", 6: "moderate", 10: "moderate",
+                11: "high", 20: "high", 21: "very high"}
+    for score, level in expected.items():
+        item = FunctionComplexity("sample", "sample.py", 1, 1, score)
+        assert item.level == level

@@ -27,6 +27,25 @@ class Symbol:
 
 
 @dataclass(frozen=True)
+class FunctionComplexity:
+    name: str
+    file_path: str
+    line: int
+    end_line: int
+    score: int
+
+    @property
+    def level(self) -> str:
+        if self.score <= 5:
+            return "low"
+        if self.score <= 10:
+            return "moderate"
+        if self.score <= 20:
+            return "high"
+        return "very high"
+
+
+@dataclass(frozen=True)
 class ModuleMetrics:
     file_path: str
     fan_in: int
@@ -49,3 +68,4 @@ class AnalysisResult:
     findings: list[Finding] = field(default_factory=list)
     symbols: list[Symbol] = field(default_factory=list)
     module_metrics: list[ModuleMetrics] = field(default_factory=list)
+    complexity: list[FunctionComplexity] = field(default_factory=list)
