@@ -8,3 +8,10 @@ dist/
 build/
 *.egg-info/
 .env
+
+# Generated analysis reports
+report.html
+reports/*.dot
+reports/*.html
+reports/*.pdf
+reports/*.md

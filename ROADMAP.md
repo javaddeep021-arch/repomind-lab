@@ -23,8 +23,8 @@ This roadmap is provisional and will be refined as the project is tested on real
 
 - [x] Detect circular dependency components.
 - [x] Calculate per-module fan-in and fan-out from unique internal dependencies.
-- [ ] Add configurable architecture boundary rules.
-- [ ] Detect dependency direction violations.
+- [x] Add configurable architecture boundary rules.
+- [x] Detect dependency direction violations.
 - [ ] Report oversized modules and highly connected components.
 - [x] Include file and line references in syntax findings.
 
@@ -32,9 +32,21 @@ This roadmap is provisional and will be refined as the project is tested on real
 
 - [x] Generate Markdown reports.
 - [x] Export dependency graphs as Graphviz DOT.
-- [ ] Add include/exclude patterns.
+- [x] Add include/exclude patterns.
 - [ ] Add baseline comparison.
-- [ ] Document performance and supported-language limits.
+- [x] Document performance and supported-language limits.
+
+## Milestone 0.5 — Analysis contracts and reliability
+
+- [x] Introduce application ports and a default adapter composition root.
+- [x] Separate raw imports, resolved dependencies, and unresolved local imports.
+- [x] Add a versioned JSON serialization contract.
+- [x] Add a rule registry, severity vocabulary, and distinct cycle rule ID.
+- [x] Harden src-layout, namespace-package, duplicate-module, and relative-import resolution.
+- [x] Add shared report context and lazy format renderers.
+- [x] Add CI matrix, integration coverage, and a core coverage gate.
+- [ ] Add baseline comparison.
+- [ ] Report oversized modules and highly connected components.
 
 ## Later exploration
 

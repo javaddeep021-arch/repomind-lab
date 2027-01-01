@@ -2,9 +2,9 @@
 
 A lightweight, local-first tool for inspecting source-code repositories. It discovers source files, identifies languages, counts lines, and extracts Python symbols, import dependencies, module-coupling metrics, function complexity, and configurable architecture-rule violations.
 
-## Status: 0.11.0 — Optional PDF Reporting
+## Project status
 
-Development for 0.12.0 is underway on the `feat/architecture-foundation-012` branch.
+The 0.12.0 development work is in progress; see `CHANGELOG.md` for release notes.
 
 Implemented:
 - Source-file discovery with configurable excluded directories.
@@ -41,7 +41,7 @@ RepoMind loads an optional `repomind.json` from the repository root. Existing ar
         "max_source_file_bytes": 1000000
       },
       "architecture": {
-        "layers": ["domain", "application", "analysis", "infrastructure", "reporting", "cli"]
+        "layers": ["domain", "analysis", "application", "infrastructure", "reporting", "cli"]
       },
       "complexity": {
         "warning_threshold": 10,
@@ -107,11 +107,11 @@ The DOT file can be rendered with Graphviz:
 
 ## Function complexity
 
-RepoMind calculates cyclomatic complexity for each Python function and method using the standard-library AST parser. Each function starts at 1; decision points such as branches, loops, exception handlers, conditional expressions, boolean operators, and additional `match` cases increase the score. Nested functions are measured independently.
+RepoMind calculates cyclomatic complexity for each Python function and method using the standard-library AST parser. Each function starts at 1; decision points such as branches, loops, exception handlers, conditional expressions, boolean operators, assertions, comprehension generators and filters, and additional `match` cases increase the score. Nested functions are measured independently.
 
 Complexity labels are descriptive: low (1–5), moderate (6–10), high (11–20), and very high (21+). The numeric score is authoritative.
 
-Python source is inspected with the standard-library AST parser. RepoMind never imports or executes scanned project code.
+Python source is inspected with the standard-library AST parser. RepoMind never imports or executes scanned project code. Source discovery recognizes Python, JavaScript/TypeScript, Java, Kotlin, Go, Rust, C/C++, C#, Ruby, PHP, Swift, Shell, and SQL extensions. At present, semantic import, symbol, and complexity analysis is Python-only; other recognized languages receive inventory and line-count reporting. Files above the configured size limit and unreadable files are excluded from deep analysis.
 
 ## Analysis health score
 
@@ -120,6 +120,8 @@ The Markdown report includes a 0–100 triage indicator. Each error finding dedu
 ## Tests
 
     python -m pytest
+
+The development test suite includes coverage for the domain, analysis, and application core, with an 80% minimum gate. CI tests Python 3.10–3.13 and installs the optional PDF dependency.
 
 ## Principles
 

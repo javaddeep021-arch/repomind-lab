@@ -1,4 +1,5 @@
 import tokenize
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 from repomind.domain.models import AnalysisResult, SourceFile
@@ -22,6 +23,23 @@ DEFAULT_EXCLUDED_DIRS = {
 MAX_SOURCE_FILE_BYTES = 1_000_000
 
 
+def _matches_glob(relative_path: str, pattern: str) -> bool:
+    """Match repository-relative paths with recursive ``**/`` semantics."""
+    candidates = {pattern}
+    pending = [pattern]
+    while pending:
+        current = pending.pop()
+        index = current.find("**/")
+        if index < 0:
+            continue
+        for replacement in ("", "*/"):
+            candidate = current[:index] + replacement + current[index + 3:]
+            if candidate not in candidates:
+                candidates.add(candidate)
+                pending.append(candidate)
+    return any(fnmatchcase(relative_path, candidate) for candidate in candidates)
+
+
 def scan_repository(root: str | Path, *, excluded_dirs: set[str] | None = None,
                     include_patterns: tuple[str, ...] = (), exclude_patterns: tuple[str, ...] = (),
                     max_source_file_bytes: int = MAX_SOURCE_FILE_BYTES) -> AnalysisResult:
@@ -40,9 +58,9 @@ def scan_repository(root: str | Path, *, excluded_dirs: set[str] | None = None,
         relative = path.relative_to(repository)
         if any(part in excluded for part in relative.parts[:-1]):
             continue
-        if include_patterns and not any(relative.match(pattern) for pattern in include_patterns):
+        if include_patterns and not any(_matches_glob(relative.as_posix(), pattern) for pattern in include_patterns):
             continue
-        if any(relative.match(pattern) for pattern in exclude_patterns):
+        if any(_matches_glob(relative.as_posix(), pattern) for pattern in exclude_patterns):
             continue
         language = LANGUAGE_BY_SUFFIX.get(path.suffix.lower())
         if language is None:

@@ -1,0 +1,37 @@
+# Changelog
+
+All notable RepoMind changes are documented here.
+
+## [Unreleased] — 0.12.0
+
+### Added
+- Versioned analysis configuration with include/exclude patterns and configurable thresholds.
+- Single-pass Python source decoding and AST parsing with PEP 263 support.
+- Shared report context, lazy report rendering, and PDF dependency preflight.
+- Application ports, rule registry, severity enum, stable JSON schema, and hardened dependency resolution.
+- GitHub Actions matrix, integration tests, and a core coverage gate.
+
+### Changed
+- Raw imports and resolved internal dependencies are now separate JSON fields.
+- Circular dependency findings use `CYC001`; `ARCH001` is reserved for architecture layer direction.
+
+### Migration notes
+- JSON reports now include `schema_version: 1`, `imports`, `dependencies`, and `unresolved_imports`. Consumers that previously treated `dependencies` as both raw imports and resolved edges should read `imports` for raw Python imports.
+- Circular dependency consumers should migrate from `ARCH001` to `CYC001`.
+
+## [0.11.0] — Optional PDF Reporting
+
+- Added optional PDF summaries through the `pdf` extra and `--pdf` CLI option.
+
+## [0.10.0] — Interactive HTML Dependency Graph
+
+- Added embedded SVG dependency graphs with clickable nodes and expandable module details.
+- Added module import/importer details and fan-in/fan-out metrics to HTML reports.
+
+## [0.9.0] — HTML Dependency Graph
+
+- Added embedded SVG dependency graph rendering to standalone HTML reports.
+
+## [0.8.0] — Python Complexity Analysis
+
+- Added Python function complexity analysis, health scoring, and HTML reporting.
