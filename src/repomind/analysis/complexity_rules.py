@@ -3,14 +3,15 @@ from __future__ import annotations
 from repomind.domain.models import Finding, FunctionComplexity
 
 
-def check_complexity(complexity: list[FunctionComplexity]) -> list[Finding]:
+def check_complexity(complexity: list[FunctionComplexity], *, warning_threshold: int = 10,
+                     error_threshold: int = 20) -> list[Finding]:
     """Report functions whose measured cyclomatic complexity is high."""
     findings: list[Finding] = []
     for function in complexity:
-        if function.score > 20:
+        if function.score > error_threshold:
             severity = "error"
             level = "very high"
-        elif function.score > 10:
+        elif function.score > warning_threshold:
             severity = "warning"
             level = "high"
         else:

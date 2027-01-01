@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+DEFAULT_EXCLUDED_DIRS = {".git", ".hg", ".svn", ".venv", "venv", "env", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "node_modules", "dist", "build"}
+MAX_SOURCE_FILE_BYTES = 1_000_000
+
+@dataclass(frozen=True)
+class AnalysisConfig:
+    """Validated, versioned options controlling a repository analysis."""
+
+    excluded_dirs: frozenset[str] = field(default_factory=lambda: frozenset(DEFAULT_EXCLUDED_DIRS))
+    include_patterns: tuple[str, ...] = ()
+    exclude_patterns: tuple[str, ...] = ()
+    architecture_layers: tuple[str, ...] | None = None
+    complexity_warning_threshold: int = 10
+    complexity_error_threshold: int = 20
+    max_source_file_bytes: int = MAX_SOURCE_FILE_BYTES
+
+    @classmethod
+    def from_file(cls, path: str | Path) -> "AnalysisConfig":
+        config_path = Path(path).expanduser()
+        try:
+            data = json.loads(config_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as error:
+            raise ValueError(f"Invalid RepoMind config '{config_path}': {error}") from error
+        if not isinstance(data, dict):
+            raise ValueError("RepoMind config must be a JSON object.")
+        version = data.get("config_version", 1)
+        if type(version) is not int or version != 1:
+            raise ValueError(f"Unsupported config_version {version!r}; supported version is 1.")
+        scan = data.get("scan", {})
+        complexity = data.get("complexity", {})
+        architecture = data.get("architecture", {})
+        if not isinstance(scan, dict) or not isinstance(complexity, dict) or not isinstance(architecture, dict):
+            raise ValueError("'scan', 'complexity', and 'architecture' must be JSON objects.")
+
+        excluded = scan.get("excluded_dirs", sorted(DEFAULT_EXCLUDED_DIRS))
+        include = scan.get("include", [])
+        exclude = scan.get("exclude", [])
+        layers = architecture.get("layers")
+        warning = complexity.get("warning_threshold", 10)
+        error = complexity.get("error_threshold", 20)
+        max_bytes = scan.get("max_source_file_bytes", MAX_SOURCE_FILE_BYTES)
+        for name, value in (("scan.excluded_dirs", excluded), ("scan.include", include), ("scan.exclude", exclude)):
+            if not isinstance(value, list) or any(not isinstance(item, str) or not item.strip() for item in value):
+                raise ValueError(f"'{name}' must be a list of non-empty strings.")
+        if architecture and (not isinstance(layers, list) or not layers or any(not isinstance(x, str) or not x.strip() for x in layers)):
+            raise ValueError("'architecture.layers' must be a non-empty list of layer names.")
+        if layers is not None and len(set(layers)) != len(layers):
+            raise ValueError("Architecture layer names must be unique.")
+        if type(warning) is not int or type(error) is not int or warning < 1 or error <= warning:
+            raise ValueError("Complexity thresholds must be positive integers and error_threshold must exceed warning_threshold.")
+        if type(max_bytes) is not int or max_bytes < 1:
+            raise ValueError("'scan.max_source_file_bytes' must be a positive integer.")
+        return cls(frozenset(excluded), tuple(include), tuple(exclude), tuple(layers) if layers is not None else None,
+                   warning, error, max_bytes)
+
+    def with_cli_patterns(
+        self, include: list[str] | None = None, exclude: list[str] | None = None
+    ) -> "AnalysisConfig":
+        return AnalysisConfig(self.excluded_dirs, self.include_patterns + tuple(include or ()),
+                              self.exclude_patterns + tuple(exclude or ()), self.architecture_layers,
+                              self.complexity_warning_threshold, self.complexity_error_threshold,
+                              self.max_source_file_bytes)

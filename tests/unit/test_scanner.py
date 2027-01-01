@@ -58,3 +58,14 @@ def test_skips_oversized_source_files(tmp_path: Path):
     large_file = tmp_path / "large.py"
     large_file.write_bytes(b"x" * (MAX_SOURCE_FILE_BYTES + 1))
     assert scan_repository(tmp_path).files == []
+
+
+def test_include_and_exclude_globs_are_applied_deterministically(tmp_path: Path):
+    source = tmp_path / "src"
+    source.mkdir()
+    (source / "app.py").write_text("pass\n", encoding="utf-8")
+    (source / "generated.py").write_text("pass\n", encoding="utf-8")
+    (tmp_path / "other.py").write_text("pass\n", encoding="utf-8")
+    result = scan_repository(tmp_path, include_patterns=("src/*.py",),
+                             exclude_patterns=("src/generated.py",))
+    assert [item.path.as_posix() for item in result.files] == ["src/app.py"]
