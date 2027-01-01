@@ -9,6 +9,16 @@ All notable RepoMind changes are documented here.
 - Preserve dependency resolution behavior while reducing cyclomatic complexity in the analysis pipeline.
 - Add regression tests for multi-level relative imports, non-Python imports, duplicate unresolved imports, and root package initializers.
 
+## [0.18.0] — 2027-01-01
+
+### Changed
+- Extract versioned JSON configuration parsing and validation into focused helpers.
+- Reduce `AnalysisConfig.from_file` complexity while preserving schema-v1 and legacy architecture-only configuration behavior.
+- Use dataclass replacement when applying CLI include/exclude patterns to avoid fragile positional reconstruction.
+
+### Tests
+- Add coverage for malformed files, invalid config sections, scan patterns, architecture layers, and threshold types.
+
 ## [Unreleased]
 
 - Explore optional Git history analysis and additional language analyzers.

@@ -209,3 +209,50 @@ def test_analysis_emits_module_decomposition_candidate(tmp_path):
     findings = [item for item in result.findings if item.rule_id == "MOD001"]
     assert len(findings) == 1
     assert findings[0].file_path == "module.py"
+
+
+def test_config_loader_rejects_non_object_and_invalid_sections():
+    from repomind.domain.config_loader import parse_config_data
+
+    with pytest.raises(ValueError, match="JSON object"):
+        parse_config_data([])
+    with pytest.raises(ValueError, match="JSON objects"):
+        parse_config_data({"scan": []})
+
+
+def test_config_loader_rejects_invalid_scan_and_architecture_values():
+    from repomind.domain.config_loader import parse_config_data
+
+    for payload in (
+        {"scan": {"include": "src/*.py"}},
+        {"scan": {"excluded_dirs": [""]}},
+        {"architecture": {"layers": []}},
+        {"architecture": {"layers": ["domain", "domain"]}},
+    ):
+        with pytest.raises(ValueError):
+            parse_config_data(payload)
+
+
+def test_config_loader_rejects_invalid_threshold_types():
+    from repomind.domain.config_loader import parse_config_data
+
+    for payload in (
+        {"complexity": {"warning_threshold": True}},
+        {"scan": {"max_source_file_bytes": 0}},
+        {"coupling": {"warning_threshold": False}},
+        {"size": {"warning_threshold_lines": -1}},
+        {"decomposition": {"min_lines": False}},
+    ):
+        with pytest.raises(ValueError):
+            parse_config_data(payload)
+
+
+def test_from_file_wraps_missing_and_malformed_config_errors(tmp_path):
+    missing = tmp_path / "missing.json"
+    with pytest.raises(ValueError, match="Invalid RepoMind config"):
+        AnalysisConfig.from_file(missing)
+
+    malformed = tmp_path / "malformed.json"
+    malformed.write_text("{not-json", encoding="utf-8")
+    with pytest.raises(ValueError, match="Invalid RepoMind config"):
+        AnalysisConfig.from_file(malformed)
