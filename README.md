@@ -14,7 +14,8 @@ Implemented:
 - Resolution of imports that point to modules inside the scanned repository.
 - Circular dependency detection using strongly connected components.
 - Extraction of Python classes, functions, async functions, and methods with source locations.
-- Per-module fan-in and fan-out metrics based on unique internal Python dependencies.
+- Per-production-module fan-in, fan-out, and combined coupling scores based on unique internal Python dependencies; conventional `tests/`, `test/`, `test_*.py`, and `*_test.py` modules are excluded from coupling metrics to prevent test imports from distorting production hotspots.
+- Configurable `COUPLING001` warnings for modules whose combined fan-in and fan-out reaches the configured threshold; high fan-in may be legitimate and should be reviewed in context.
 - Cyclomatic complexity scores for synchronous and asynchronous Python functions and methods, calculated safely from AST.
 - JSON and Markdown complexity reports with low, moderate, high, and very high labels.
 - A transparent 0–100 analysis health indicator based on finding severity.
@@ -47,10 +48,13 @@ RepoMind loads an optional `repomind.json` from the repository root. Existing ar
       "complexity": {
         "warning_threshold": 10,
         "error_threshold": 20
+      },
+      "coupling": {
+        "warning_threshold": 8
       }
     }
 
-`scan.include` is optional; when non-empty, only matching repository-relative paths are scanned. Exclude patterns take precedence. `excluded_dirs` controls directory names omitted during traversal, and `max_source_file_bytes` limits individual source files. Complexity thresholds are positive integers, with the error threshold greater than the warning threshold. Invalid configuration is reported as a CLI error (exit code 2). `repomind.example.json` is the complete starter template.
+`scan.include` is optional; when non-empty, only matching repository-relative paths are scanned. Exclude patterns take precedence. `excluded_dirs` controls directory names omitted during traversal, and `max_source_file_bytes` limits individual source files. Complexity thresholds are positive integers, with the error threshold greater than the warning threshold. Invalid configuration is reported as a CLI error (exit code 2). `coupling.warning_threshold` controls the combined unique fan-in plus fan-out count that triggers `COUPLING001` (default: 8). This is a review heuristic, not a quality verdict: highly reused modules can legitimately have high fan-in. `repomind.example.json` is the complete starter template.
 
 The architecture layer list is ordered from innermost to outermost. A layer may depend on itself or any earlier layer, but not on a later layer. RepoMind reports an `ARCH001` warning when an internal Python dependency points outward, and a `CYC001` warning for circular dependencies. `ARCH001` was previously also used for cycles; cycle findings now use `CYC001`. JSON reports use schema version 1 and distinguish raw `imports` from resolved internal `dependencies` (`raw_imports` remains a compatibility alias in Python). Files that do not belong to a configured layer are ignored. If no configuration file defines architecture layers, architecture checks are disabled.
 

@@ -25,6 +25,7 @@ This roadmap is provisional and will be refined as the project is tested on real
 - [x] Calculate per-module fan-in and fan-out from unique internal dependencies.
 - [x] Add configurable architecture boundary rules.
 - [x] Detect dependency direction violations.
+- [x] Report highly coupled modules using configurable fan-in/fan-out thresholds.
 - [ ] Report oversized modules and highly connected components.
 - [x] Include file and line references in syntax findings.
 
@@ -46,6 +47,7 @@ This roadmap is provisional and will be refined as the project is tested on real
 - [x] Add shared report context and lazy format renderers.
 - [x] Add CI matrix, integration coverage, and a core coverage gate.
 - [x] Add baseline comparison.
+- [x] Report highly coupled modules using configurable fan-in/fan-out thresholds.
 - [ ] Report oversized modules and highly connected components.
 
 ## Later exploration

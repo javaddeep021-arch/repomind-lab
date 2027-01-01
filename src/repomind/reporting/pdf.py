@@ -72,9 +72,12 @@ def render_pdf_report(
         story.append(Paragraph("No findings.", styles["RepoSmall"]))
     story.append(Paragraph("Module coupling", styles["Heading2"]))
     if context.module_metrics:
-        rows = [["Python file", "Fan-in", "Fan-out"]]
-        rows.extend([escape(item.file_path), str(item.fan_in), str(item.fan_out)] for item in context.module_metrics)
-        metrics = Table(rows, colWidths=[125 * mm, 20 * mm, 22 * mm], repeatRows=1)
+        rows = [["Python file", "Fan-in", "Fan-out", "Coupling"]]
+        rows.extend(
+            [escape(item.file_path), str(item.fan_in), str(item.fan_out), str(item.coupling_score)]
+            for item in sorted(context.module_metrics, key=lambda value: (-value.coupling_score, value.file_path))
+        )
+        metrics = Table(rows, colWidths=[112 * mm, 18 * mm, 18 * mm, 19 * mm], repeatRows=1)
         metrics.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#dbe5ef")), ("GRID", (0, 0), (-1, -1), .35, colors.HexColor("#cbd5e1")), ("FONTSIZE", (0, 0), (-1, -1), 7), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
         story.append(metrics)
     else:

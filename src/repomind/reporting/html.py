@@ -23,7 +23,7 @@ def _render_module_details(context: ReportContext) -> str:
         sections.append(
             f'<details class="module-detail" id="module-{index}">'
             f'<summary>{escape(node)}</summary>'
-            f'<p>Fan-in: <strong>{fan_in}</strong> · Fan-out: <strong>{fan_out}</strong></p>'
+            f'<p>Fan-in: <strong>{fan_in}</strong> · Fan-out: <strong>{fan_out}</strong> · Coupling score: <strong>{fan_in + fan_out}</strong></p>'
             f'<p><strong>Imports:</strong> {imports}</p>'
             f'<p><strong>Imported by:</strong> {imported_by}</p>'
             '</details>'
@@ -70,9 +70,9 @@ def render_html_report(
 
     metric_rows = "".join(
         f"<tr><td>{e(item.file_path)}</td>"
-        f"<td>{item.fan_in}</td><td>{item.fan_out}</td></tr>"
-        for item in metrics
-    ) or '<tr><td colspan="3">No module metrics.</td></tr>'
+        f"<td>{item.fan_in}</td><td>{item.fan_out}</td><td>{item.coupling_score}</td></tr>"
+        for item in sorted(metrics, key=lambda value: (-value.coupling_score, value.file_path))
+    ) or '<tr><td colspan="4">No module metrics.</td></tr>'
 
     symbol_rows = "".join(
         f"<tr><td>{e(item.kind)}</td><td>{e(item.name)}</td>"
@@ -137,7 +137,7 @@ footer {{ text-align: center; color: #697386; padding: 20px; }}
 <section><h2>Function complexity</h2><table>
 <tr><th>Function</th><th>Location</th><th>Score</th><th>Level</th></tr>{complexity_rows}</table></section>
 <section><h2>Module coupling</h2><table>
-<tr><th>Python file</th><th>Fan-in</th><th>Fan-out</th></tr>{metric_rows}</table></section>
+<tr><th>Python file</th><th>Fan-in</th><th>Fan-out</th><th>Coupling score</th></tr>{metric_rows}</table></section>
 <section><h2>Dependency graph</h2><p class="note">Arrows show internal Python imports. Scroll horizontally on smaller screens.</p><div class="graph-wrap">{graph_svg}</div></section>
 <section><h2>Module details</h2><p class="note">Select a node in the graph to jump to its details, or expand a module below.</p>{module_details}</section>
 <section><h2>Python symbols</h2><table>

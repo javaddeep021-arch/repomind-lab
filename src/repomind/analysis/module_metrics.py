@@ -3,15 +3,23 @@ from __future__ import annotations
 from repomind.domain.models import Dependency, ModuleMetrics, SourceFile
 
 
+def _is_test_module(path: str) -> bool:
+    """Keep test-only imports from distorting production coupling signals."""
+    normalized = path.replace("\\", "/")
+    parts = normalized.split("/")
+    name = parts[-1]
+    return any(part in {"test", "tests"} for part in parts[:-1]) or name.startswith("test_") or name.endswith("_test.py")
+
+
 def calculate_module_metrics(
     files: list[SourceFile],
     dependencies: list[Dependency],
 ) -> list[ModuleMetrics]:
-    """Calculate unique internal dependency fan-in and fan-out per Python file."""
+    """Calculate production-module fan-in/out, excluding conventional test modules."""
     python_paths = {
         item.path.as_posix()
         for item in files
-        if item.language == "python"
+        if item.language == "python" and not _is_test_module(item.path.as_posix())
     }
     incoming: dict[str, set[str]] = {path: set() for path in python_paths}
     outgoing: dict[str, set[str]] = {path: set() for path in python_paths}

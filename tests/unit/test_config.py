@@ -64,3 +64,29 @@ def test_analysis_automatically_loads_repository_config(tmp_path):
     )
     result = analyze_repository(tmp_path)
     assert [item.path.as_posix() for item in result.files] == ["included.py"]
+
+
+def test_loads_and_validates_coupling_threshold(tmp_path):
+    path = tmp_path / "repomind.json"
+    path.write_text('{"coupling": {"warning_threshold": 12}}', encoding="utf-8")
+    config = AnalysisConfig.from_file(path)
+    assert config.coupling_warning_threshold == 12
+    assert config.with_cli_patterns().coupling_warning_threshold == 12
+
+    path.write_text('{"coupling": {"warning_threshold": 0}}', encoding="utf-8")
+    with pytest.raises(ValueError, match="coupling.warning_threshold"):
+        AnalysisConfig.from_file(path)
+
+
+def test_analysis_emits_configured_coupling_finding(tmp_path):
+    from repomind.api import analyze_repository
+
+    (tmp_path / "a.py").write_text("import b\n", encoding="utf-8")
+    (tmp_path / "b.py").write_text("value = 1\n", encoding="utf-8")
+    (tmp_path / "repomind.json").write_text(
+        '{"coupling": {"warning_threshold": 1}}', encoding="utf-8"
+    )
+
+    result = analyze_repository(tmp_path)
+    findings = [item for item in result.findings if item.rule_id == "COUPLING001"]
+    assert {item.file_path for item in findings} == {"a.py", "b.py"}
