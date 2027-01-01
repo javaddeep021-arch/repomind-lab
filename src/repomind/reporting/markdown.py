@@ -27,6 +27,7 @@ def render_markdown_report(
         f"**Source files:** {len(result.files)}",
         f"**Total lines:** {total_lines}",
         f"**Internal dependencies:** {len(internal)}",
+        f"**Unresolved local imports:** {context.unresolved_import_count}",
         f"**Python symbols:** {len(symbols)}",
         f"**Python modules measured:** {len(metrics)}",
         f"**Findings:** {len(findings)}",

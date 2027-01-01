@@ -17,8 +17,6 @@ def calculate_module_metrics(
     outgoing: dict[str, set[str]] = {path: set() for path in python_paths}
 
     for edge in dependencies:
-        if edge.kind != "internal-python-import":
-            continue
         if edge.source in python_paths and edge.target in python_paths:
             if edge.source != edge.target:
                 outgoing[edge.source].add(edge.target)

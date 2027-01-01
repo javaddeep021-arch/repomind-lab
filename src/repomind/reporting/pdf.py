@@ -51,6 +51,7 @@ def render_pdf_report(
         ["Source files", str(len(result.files))],
         ["Total lines", str(context.total_lines)],
         ["Internal dependencies", str(len(internal))],
+        ["Unresolved local imports", str(context.unresolved_import_count)],
         ["Python symbols", str(len(context.symbols))],
         ["Findings", str(len(findings))],
         ["Health score", f"{score}/100 ({context.health_label})"],

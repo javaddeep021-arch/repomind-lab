@@ -61,3 +61,16 @@ def test_non_python_files_are_ignored_by_ast_analyzer(tmp_path: Path):
     )
     assert dependencies == []
     assert findings == []
+
+
+def test_repository_result_keeps_raw_imports_separate_from_resolved_edges(tmp_path):
+    (tmp_path / "app.py").write_text("import json\nfrom core import run\n", encoding="utf-8")
+    (tmp_path / "core.py").write_text("def run(): pass\n", encoding="utf-8")
+
+    result = analyze_repository(tmp_path)
+
+    assert len(result.raw_imports) == 2
+    assert all(item.kind != "internal-python-import" for item in result.imports)
+    assert [(item.source, item.target) for item in result.dependencies] == [
+        ("app.py", "core.py")
+    ]

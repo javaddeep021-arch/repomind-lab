@@ -85,3 +85,35 @@ def test_function_complexity_levels_follow_thresholds():
     for score, level in expected.items():
         item = FunctionComplexity("sample", "sample.py", 1, 1, score)
         assert item.level == level
+
+
+def test_analysis_result_separates_imports_and_dependencies_and_serializes_schema():
+    result = AnalysisResult(
+        imports=[Dependency("app.py", "external", "python-import")],
+        dependencies=[Dependency("app.py", "core.py", "internal-python-import")],
+    )
+
+    assert result.raw_imports is result.imports
+    payload = result.to_dict()
+    assert payload["schema_version"] == 1
+    assert payload["imports"] == [
+        {"source": "app.py", "target": "external", "kind": "python-import"}
+    ]
+    assert payload["dependencies"] == [
+        {"source": "app.py", "target": "core.py", "kind": "internal-python-import"}
+    ]
+
+
+def test_finding_rejects_unknown_severity():
+    import pytest
+
+    with pytest.raises(ValueError, match="Unsupported finding severity"):
+        Finding("TEST", "bad severity", "sample.py", severity="fatal")
+
+
+def test_rule_catalog_defines_unique_rule_ids_and_severity_values():
+    from repomind.domain.rules import RULES, Severity
+
+    assert set(RULES) >= {"ARCH001", "CYC001", "PY001", "PY002", "COMPLEXITY001", "DEP002", "DEP003"}
+    assert RULES["ARCH001"].severity is Severity.WARNING
+    assert RULES["PY001"].severity is Severity.INFO

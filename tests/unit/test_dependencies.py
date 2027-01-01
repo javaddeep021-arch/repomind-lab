@@ -39,7 +39,7 @@ def test_detects_circular_dependency():
     ]
     findings = find_circular_dependencies(edges)
     assert len(findings) == 1
-    assert findings[0].rule_id == "ARCH001"
+    assert findings[0].rule_id == "CYC001"
     assert findings[0].severity == "warning"
 
 
@@ -66,4 +66,76 @@ def test_detects_large_cycle_without_recursion():
     findings = find_circular_dependencies(edges)
 
     assert len(findings) == 1
-    assert findings[0].rule_id == "ARCH001"
+    assert findings[0].rule_id == "CYC001"
+
+
+def test_src_is_removed_only_when_it_is_a_real_source_root():
+    files = [
+        SourceFile(Path("src.py"), "python", 1),
+        SourceFile(Path("app.py"), "python", 1),
+    ]
+    imports = [Dependency("app.py", "src", "python-import")]
+    resolved = resolve_internal_dependencies(files, imports)
+    assert [(item.source, item.target) for item in resolved] == [("app.py", "src.py")]
+
+
+def test_resolves_namespace_package_imports():
+    from repomind.analysis.dependencies import resolve_python_dependencies
+
+    files = [
+        SourceFile(Path("app.py"), "python", 1),
+        SourceFile(Path("pkg/sub/module.py"), "python", 1),
+    ]
+    resolution = resolve_python_dependencies(
+        files, [Dependency("app.py", "pkg", "python-import")]
+    )
+    assert [(item.source, item.target) for item in resolution.dependencies] == [
+        ("app.py", "pkg/sub/module.py")
+    ]
+    assert resolution.unresolved_imports == []
+
+
+def test_reports_duplicate_module_names_and_does_not_pick_one_silently():
+    from repomind.analysis.dependencies import resolve_python_dependencies
+
+    files = [
+        SourceFile(Path("src/pkg/mod.py"), "python", 1),
+        SourceFile(Path("pkg/mod.py"), "python", 1),
+        SourceFile(Path("app.py"), "python", 1),
+    ]
+    resolution = resolve_python_dependencies(
+        files, [Dependency("app.py", "pkg.mod", "python-import")]
+    )
+    assert resolution.dependencies == []
+    assert len(resolution.unresolved_imports) == 1
+    assert any(item.rule_id == "DEP002" for item in resolution.findings)
+
+
+def test_reports_unresolved_local_import_but_ignores_external_import():
+    from repomind.analysis.dependencies import resolve_python_dependencies
+
+    files = [
+        SourceFile(Path("pkg/__init__.py"), "python", 1),
+        SourceFile(Path("app.py"), "python", 1),
+    ]
+    resolution = resolve_python_dependencies(files, [
+        Dependency("app.py", "pkg.missing", "python-import"),
+        Dependency("app.py", "json", "python-import"),
+    ])
+    assert resolution.dependencies == []
+    assert [item.target for item in resolution.unresolved_imports] == ["pkg.missing"]
+    assert [item.rule_id for item in resolution.findings] == ["DEP003"]
+
+
+def test_rejects_relative_import_that_ascends_beyond_package_root():
+    from repomind.analysis.dependencies import resolve_python_dependencies
+
+    files = [
+        SourceFile(Path("pkg/__init__.py"), "python", 1),
+        SourceFile(Path("pkg/module.py"), "python", 1),
+    ]
+    resolution = resolve_python_dependencies(
+        files, [Dependency("pkg/module.py", "..core", "python-import-from")]
+    )
+    assert resolution.dependencies == []
+    assert len(resolution.unresolved_imports) == 1

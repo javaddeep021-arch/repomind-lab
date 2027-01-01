@@ -2,7 +2,8 @@ import ast
 from pathlib import Path
 
 from repomind.domain.models import Dependency, Finding, SourceFile
-from repomind.infrastructure.python_ast.parser import ParsedPythonModule, parse_python_modules
+from repomind.application.ports import ParsedPythonModule
+from repomind.infrastructure.python_ast.parser import parse_python_modules
 
 
 def analyze_python_imports(
