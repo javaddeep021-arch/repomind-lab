@@ -41,3 +41,33 @@ def test_cli_writes_graph_dot_file(tmp_path, monkeypatch, capsys):
     assert output.exists()
     assert '"app.py" -> "core.py";' in output.read_text(encoding="utf-8")
     assert "Dependency graph written" in capsys.readouterr().out
+
+
+def test_svg_export_contains_nodes_edges_and_escapes_labels():
+    from repomind.reporting.dependency_graph import render_dependency_graph_svg
+
+    svg = render_dependency_graph_svg([
+        Dependency("pkg/a&b.py", "pkg/target.py", "internal-python-import")
+    ])
+    assert '<svg' in svg
+    assert 'pkg/a&amp;b.py' in svg
+    assert 'marker-end="url(#repo-arrow)"' in svg
+
+
+def test_svg_export_handles_empty_dependencies():
+    from repomind.reporting.dependency_graph import render_dependency_graph_svg
+
+    assert "No internal dependencies" in render_dependency_graph_svg([])
+
+
+def test_html_report_embeds_dependency_graph():
+    from repomind.domain.models import AnalysisResult
+    from repomind.reporting.html import render_html_report
+
+    result = AnalysisResult(dependencies=[
+        Dependency("pkg/source.py", "pkg/target.py", "internal-python-import")
+    ])
+    report = render_html_report(result, ".")
+    assert "<h2>Dependency graph</h2>" in report
+    assert 'class="dependency-graph"' in report
+    assert "pkg/source.py" in report
