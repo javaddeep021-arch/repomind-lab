@@ -18,5 +18,9 @@
   },
   "size": {
     "warning_threshold_lines": 500
+  },
+  "graph": {
+    "min_component_size": 3,
+    "min_density": 0.5
   }
 }

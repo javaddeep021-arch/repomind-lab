@@ -114,6 +114,6 @@ def test_finding_rejects_unknown_severity():
 def test_rule_catalog_defines_unique_rule_ids_and_severity_values():
     from repomind.domain.rules import RULES, Severity
 
-    assert set(RULES) >= {"ARCH001", "CYC001", "PY001", "PY002", "COMPLEXITY001", "DEP002", "DEP003"}
+    assert set(RULES) >= {"ARCH001", "CYC001", "GRAPH001", "PY001", "PY002", "SIZE001", "COUPLING001", "COMPLEXITY001", "DEP002", "DEP003"}
     assert RULES["ARCH001"].severity is Severity.WARNING
     assert RULES["PY001"].severity is Severity.INFO

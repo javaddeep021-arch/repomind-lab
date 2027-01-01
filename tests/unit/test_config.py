@@ -119,3 +119,45 @@ def test_analysis_emits_configured_oversized_module_finding(tmp_path):
     findings = [item for item in result.findings if item.rule_id == "SIZE001"]
     assert len(findings) == 1
     assert findings[0].file_path == "large.py"
+
+
+def test_loads_and_validates_graph_component_thresholds(tmp_path):
+    path = tmp_path / "repomind.json"
+    path.write_text(
+        '{"graph": {"min_component_size": 5, "min_density": 0.65}}',
+        encoding="utf-8",
+    )
+    config = AnalysisConfig.from_file(path)
+    assert config.graph_min_component_size == 5
+    assert config.graph_min_density == 0.65
+    copied = config.with_cli_patterns()
+    assert copied.graph_min_component_size == 5
+    assert copied.graph_min_density == 0.65
+
+    for payload in (
+        '{"graph": {"min_component_size": 1}}',
+        '{"graph": {"min_component_size": true}}',
+        '{"graph": {"min_density": 0}}',
+        '{"graph": {"min_density": 1.1}}',
+        '{"graph": {"min_density": true}}',
+    ):
+        path.write_text(payload, encoding="utf-8")
+        with pytest.raises(ValueError, match="graph."):
+            AnalysisConfig.from_file(path)
+
+
+def test_analysis_emits_dense_component_finding_from_config(tmp_path):
+    from repomind.api import analyze_repository
+
+    (tmp_path / "a.py").write_text("import b\nimport c\n", encoding="utf-8")
+    (tmp_path / "b.py").write_text("import a\nimport c\n", encoding="utf-8")
+    (tmp_path / "c.py").write_text("import a\nimport b\n", encoding="utf-8")
+    (tmp_path / "repomind.json").write_text(
+        '{"graph": {"min_component_size": 3, "min_density": 0.9}}',
+        encoding="utf-8",
+    )
+
+    result = analyze_repository(tmp_path)
+    findings = [item for item in result.findings if item.rule_id == "GRAPH001"]
+    assert len(findings) == 1
+    assert "density 100%" in findings[0].message
