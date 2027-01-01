@@ -4,6 +4,7 @@ import ast
 from pathlib import Path
 
 from repomind.domain.models import FunctionComplexity, SourceFile
+from repomind.infrastructure.python_ast.parser import ParsedPythonModule, parse_python_modules
 
 
 class _DecisionCounter(ast.NodeVisitor):
@@ -107,18 +108,17 @@ class _ComplexityVisitor(ast.NodeVisitor):
         self.scope.pop()
 
 
-def analyze_python_complexity(root: Path, files: list[SourceFile]) -> list[FunctionComplexity]:
-    """Measure cyclomatic complexity for Python functions without executing code."""
+def analyze_python_complexity(
+    root: Path, files: list[SourceFile],
+    modules: list[ParsedPythonModule] | None = None,
+) -> list[FunctionComplexity]:
+    """Measure cyclomatic complexity from parsed Python modules."""
     results: list[FunctionComplexity] = []
-    for source in files:
-        if source.language != "python":
+    parsed = modules if modules is not None else parse_python_modules(root, files)
+    for module in parsed:
+        if module.tree is None:
             continue
-        try:
-            text = (root / source.path).read_text(encoding="utf-8")
-            tree = ast.parse(text, filename=str(source.path))
-        except (OSError, UnicodeError, SyntaxError):
-            continue
-        visitor = _ComplexityVisitor(source.path.as_posix())
-        visitor.visit(tree)
+        visitor = _ComplexityVisitor(module.path)
+        visitor.visit(module.tree)
         results.extend(visitor.results)
     return sorted(results, key=lambda item: (item.file_path, item.line, item.name))
