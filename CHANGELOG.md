@@ -2,7 +2,9 @@
 
 All notable RepoMind changes are documented here.
 
-## [Unreleased] — 0.12.0
+## [Unreleased]
+
+## [0.12.0] — 2027-01-01
 
 ### Added
 - Versioned analysis configuration with include/exclude patterns and configurable thresholds.
