@@ -1,9 +1,7 @@
 from pathlib import Path
 
-from repomind.analysis.dependencies import (
-    find_circular_dependencies,
-    resolve_internal_dependencies,
-)
+from repomind.analysis.cycle_detection import find_circular_dependencies
+from repomind.analysis.dependency_resolver import resolve_internal_dependencies
 from repomind.domain.models import Dependency, SourceFile
 
 
@@ -80,7 +78,7 @@ def test_src_is_removed_only_when_it_is_a_real_source_root():
 
 
 def test_resolves_namespace_package_imports():
-    from repomind.analysis.dependencies import resolve_python_dependencies
+    from repomind.analysis.dependency_resolver import resolve_python_dependencies
 
     files = [
         SourceFile(Path("app.py"), "python", 1),
@@ -96,7 +94,7 @@ def test_resolves_namespace_package_imports():
 
 
 def test_reports_duplicate_module_names_and_does_not_pick_one_silently():
-    from repomind.analysis.dependencies import resolve_python_dependencies
+    from repomind.analysis.dependency_resolver import resolve_python_dependencies
 
     files = [
         SourceFile(Path("src/pkg/mod.py"), "python", 1),
@@ -112,7 +110,7 @@ def test_reports_duplicate_module_names_and_does_not_pick_one_silently():
 
 
 def test_reports_unresolved_local_import_but_ignores_external_import():
-    from repomind.analysis.dependencies import resolve_python_dependencies
+    from repomind.analysis.dependency_resolver import resolve_python_dependencies
 
     files = [
         SourceFile(Path("pkg/__init__.py"), "python", 1),
@@ -128,7 +126,7 @@ def test_reports_unresolved_local_import_but_ignores_external_import():
 
 
 def test_rejects_relative_import_that_ascends_beyond_package_root():
-    from repomind.analysis.dependencies import resolve_python_dependencies
+    from repomind.analysis.dependency_resolver import resolve_python_dependencies
 
     files = [
         SourceFile(Path("pkg/__init__.py"), "python", 1),
@@ -139,3 +137,23 @@ def test_rejects_relative_import_that_ascends_beyond_package_root():
     )
     assert resolution.dependencies == []
     assert len(resolution.unresolved_imports) == 1
+
+
+def test_legacy_dependencies_module_reexports_public_api():
+    from repomind.analysis.dependencies import (
+        DependencyResolution as LegacyDependencyResolution,
+        find_circular_dependencies as legacy_cycle_detector,
+        resolve_internal_dependencies as legacy_resolver,
+        resolve_python_dependencies as legacy_full_resolver,
+    )
+    from repomind.analysis.cycle_detection import find_circular_dependencies
+    from repomind.analysis.dependency_resolver import (
+        DependencyResolution,
+        resolve_internal_dependencies,
+        resolve_python_dependencies,
+    )
+
+    assert LegacyDependencyResolution is DependencyResolution
+    assert legacy_cycle_detector is find_circular_dependencies
+    assert legacy_resolver is resolve_internal_dependencies
+    assert legacy_full_resolver is resolve_python_dependencies
