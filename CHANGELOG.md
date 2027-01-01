@@ -19,9 +19,16 @@ All notable RepoMind changes are documented here.
 ### Tests
 - Add coverage for malformed files, invalid config sections, scan patterns, architecture layers, and threshold types.
 
+## [0.19.0] — 2027-01-01
+
+### Added
+- Optional `--git-history` analysis of committed repository activity over a configurable day window.
+- Git churn summary with commit count, changed-file count, added/deleted lines, and deterministic high-churn file hotspots.
+- `--git-history-days` to configure the history window; binary-file numstat entries are excluded from line churn.
+
 ## [Unreleased]
 
-- Explore optional Git history analysis and additional language analyzers.
+- Explore historical complexity snapshots and additional language analyzers.
 
 ## [0.16.0] — 2027-01-01
 

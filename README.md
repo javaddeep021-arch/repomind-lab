@@ -4,7 +4,7 @@ A lightweight, local-first tool for inspecting source-code repositories. It disc
 
 ## Project status
 
-Latest release: 0.15.0. See `CHANGELOG.md` for release notes. See `CHANGELOG.md` for release notes.
+Latest release: 0.19.0. See `CHANGELOG.md` for release notes.
 
 Implemented:
 - Source-file discovery with configurable excluded directories.
@@ -31,6 +31,7 @@ Implemented:
 - Shared report context for consistent summaries and ordering across text, JSON, Markdown, HTML, and optional PDF outputs.
 - Lazy report rendering: only requested formats are generated, with PDF dependency preflight before any report file is written.
 - Baseline comparison to identify newly introduced and resolved findings and track health-score changes between JSON snapshots.
+- Optional Git history analysis for commit activity, changed-line churn, and high-churn file hotspots over a configurable time window.
 - Unit tests for scanning, imports, symbol extraction, dependency resolution, cycle detection, graph export, module metrics, architecture rules, and all report formats.
 
 ## Analysis configuration
@@ -112,6 +113,16 @@ Save a baseline snapshot, then compare future analyses against it:
     repomind analyze . --baseline reports/baseline.json --json
 
 Baseline comparison reports new and resolved findings plus the health-score delta. Finding identity uses rule ID, repository-relative file path, and message; line-number-only changes do not count as new findings. Baselines must use the same JSON schema version as the current RepoMind release.
+
+Summarize committed Git activity from the last 90 days (requires a Git repository):
+
+    repomind analyze . --git-history
+
+Choose a different history window and include the metrics in JSON:
+
+    repomind analyze . --git-history --git-history-days 180 --json
+
+Git history analysis is read-only and counts committed changes only; uncommitted working-tree edits are not included. Binary-file changes are counted as commits touching a file but excluded from added/deleted line totals.
 
 Write a Markdown report:
 

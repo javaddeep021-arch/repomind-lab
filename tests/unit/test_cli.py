@@ -223,3 +223,33 @@ def test_cli_invalid_baseline_fails_before_writing_reports(tmp_path, monkeypatch
     assert main() == 2
     assert not output.exists()
     assert "Unsupported baseline schema_version" in capsys.readouterr().out
+
+
+def test_cli_git_history_is_opt_in_and_included_in_json(tmp_path, monkeypatch, capsys):
+    import subprocess
+
+    def git(*args):
+        subprocess.run(["git", "-C", str(tmp_path), *args], check=True, capture_output=True)
+
+    git("init", "-q")
+    git("config", "user.name", "RepoMind Test")
+    git("config", "user.email", "test@example.invalid")
+    (tmp_path / "sample.py").write_text("pass\n", encoding="utf-8")
+    git("add", "sample.py")
+    git("commit", "-qm", "initial")
+
+    monkeypatch.setattr("sys.argv", [
+        "repomind", "analyze", str(tmp_path), "--git-history", "--git-history-days", "3650", "--json"
+    ])
+    assert main() == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["git_history"]["commit_count"] == 1
+    assert report["git_history"]["files_changed"] == 1
+    assert report["git_history"]["hotspots"][0]["path"] == "sample.py"
+
+
+def test_cli_git_history_rejects_non_repository(tmp_path, monkeypatch, capsys):
+    (tmp_path / "sample.py").write_text("pass\n", encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["repomind", "analyze", str(tmp_path), "--git-history"])
+    assert main() == 2
+    assert "Could not read Git history" in capsys.readouterr().out
