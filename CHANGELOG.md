@@ -6,6 +6,13 @@ All notable RepoMind changes are documented here.
 
 - Explore optional Git history analysis and additional language analyzers.
 
+## [0.16.0] — 2027-01-01
+
+### Changed
+- Split Python dependency resolution and circular-dependency detection into focused analysis modules.
+- Keep the historical analysis.dependencies import path as a compatibility facade.
+- Route the application pipeline directly through the focused analysis modules.
+
 ## [0.15.0] — 2027-01-01
 
 ### Added

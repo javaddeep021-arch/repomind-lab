@@ -5,7 +5,8 @@ from pathlib import Path
 from repomind.analysis.architecture_rules import check_architecture_rules
 from repomind.analysis.complexity_rules import check_complexity
 from repomind.analysis.coupling_rules import check_coupling_hotspots
-from repomind.analysis.dependencies import find_circular_dependencies, resolve_python_dependencies
+from repomind.analysis.cycle_detection import find_circular_dependencies
+from repomind.analysis.dependency_resolver import resolve_python_dependencies
 from repomind.analysis.decomposition_rules import check_decomposition_candidates
 from repomind.analysis.module_metrics import calculate_module_metrics
 from repomind.analysis.graph_components import check_highly_connected_components
