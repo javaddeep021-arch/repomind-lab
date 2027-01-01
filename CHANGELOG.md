@@ -2,6 +2,13 @@
 
 All notable RepoMind changes are documented here.
 
+## [0.17.0] — 2027-01-01
+
+### Changed
+- Decompose Python dependency resolution into focused module-index, import-target, and unresolved-import helpers.
+- Preserve dependency resolution behavior while reducing cyclomatic complexity in the analysis pipeline.
+- Add regression tests for multi-level relative imports, non-Python imports, duplicate unresolved imports, and root package initializers.
+
 ## [Unreleased]
 
 - Explore optional Git history analysis and additional language analyzers.
