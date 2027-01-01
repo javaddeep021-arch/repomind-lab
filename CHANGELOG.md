@@ -26,9 +26,19 @@ All notable RepoMind changes are documented here.
 - Git churn summary with commit count, changed-file count, added/deleted lines, and deterministic high-churn file hotspots.
 - `--git-history-days` to configure the history window; binary-file numstat entries are excluded from line churn.
 
+## [0.20.0] — 2027-01-01
+
+### Added
+- Optional `--history FILE` append-only JSONL snapshots for longitudinal repository quality tracking.
+- Compare health score, finding count, source-file count, and total source lines with the latest snapshot for the same repository.
+- Validate history records and preserve separate timelines when one history file tracks multiple repositories.
+
+### Changed
+- Keep historical tracking opt-in; ordinary analysis remains free of additional filesystem writes.
+
 ## [Unreleased]
 
-- Explore historical complexity snapshots and additional language analyzers.
+- Explore richer historical metrics, trend visualizations, and additional language analyzers.
 
 ## [0.16.0] — 2027-01-01
 

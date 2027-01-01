@@ -253,3 +253,35 @@ def test_cli_git_history_rejects_non_repository(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr("sys.argv", ["repomind", "analyze", str(tmp_path), "--git-history"])
     assert main() == 2
     assert "Could not read Git history" in capsys.readouterr().out
+
+
+def test_cli_history_appends_and_reports_quality_trend(tmp_path, monkeypatch, capsys):
+    source = tmp_path / "sample.py"
+    source.write_text("value = 1\n", encoding="utf-8")
+    history = tmp_path / "reports" / "quality.jsonl"
+
+    monkeypatch.setattr("sys.argv", ["repomind", "analyze", str(tmp_path), "--history", str(history), "--json"])
+    assert main() == 0
+    first = json.loads(capsys.readouterr().out)
+    assert first["quality_history"]["previous_run"] is False
+
+    source.write_text("value = 1\nvalue = 2\n", encoding="utf-8")
+    assert main() == 0
+    second = json.loads(capsys.readouterr().out)
+    assert second["quality_history"]["previous_run"] is True
+    assert second["quality_history"]["recorded_runs"] == 2
+    assert second["quality_history"]["total_lines_delta"] == 1
+    assert len(history.read_text(encoding="utf-8").splitlines()) == 2
+
+
+def test_cli_invalid_history_fails_before_report_output(tmp_path, monkeypatch, capsys):
+    (tmp_path / "sample.py").write_text("pass\n", encoding="utf-8")
+    history = tmp_path / "history.jsonl"
+    history.write_text("not json\n", encoding="utf-8")
+    output = tmp_path / "report.md"
+    monkeypatch.setattr("sys.argv", [
+        "repomind", "analyze", str(tmp_path), "--history", str(history), "--markdown", str(output)
+    ])
+    assert main() == 2
+    assert not output.exists()
+    assert "Invalid history JSON" in capsys.readouterr().out

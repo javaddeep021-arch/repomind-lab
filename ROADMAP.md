@@ -50,8 +50,9 @@ This roadmap is provisional and will be refined as the project is tested on real
 
 ## Later exploration
 
-- Optional Git history analysis.
-- Optional web dashboard.
-- Plugin interface for language analyzers.
+- [x] Optional Git history churn analysis.
+- [x] Optional local quality-history snapshots and run-to-run trend comparisons.
+- [ ] Optional web dashboard.
+- [ ] Plugin interface for language analyzers.
 
 Advanced features should remain optional. The default analysis should stay local and read-only.
