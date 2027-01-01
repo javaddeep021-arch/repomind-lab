@@ -8,6 +8,7 @@ from repomind.application.use_cases.analyze_repository import analyze_repository
 from repomind.reporting.dependency_graph import render_dependency_graph_dot
 from repomind.reporting.markdown import render_markdown_report
 from repomind.reporting.html import render_html_report
+from repomind.reporting.pdf import render_pdf_report
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -19,6 +20,7 @@ def build_parser() -> argparse.ArgumentParser:
     analyze.add_argument("--graph-dot", metavar="FILE", help="Write the internal dependency graph as a Graphviz DOT file.")
     analyze.add_argument("--markdown", metavar="FILE", help="Write a Markdown analysis report to FILE.")
     analyze.add_argument("--html", metavar="FILE", help="Write an HTML analysis report to FILE.")
+    analyze.add_argument("--pdf", metavar="FILE", help="Write a PDF report (requires the pdf extra).")
     return parser
 
 
@@ -39,6 +41,13 @@ def write_requested_reports(args: argparse.Namespace, result, internal: list) ->
             print(f"error: could not write {description.lower()}: {error}")
             return 2
         print(f"{description} written to: {output_path.resolve()}")
+    if args.pdf:
+        try:
+            output_path = render_pdf_report(result, args.path, args.pdf)
+        except (OSError, RuntimeError) as error:
+            print(f"error: could not write PDF report: {error}")
+            return 2
+        print(f"PDF report written to: {output_path}")
     return 0
 
 
