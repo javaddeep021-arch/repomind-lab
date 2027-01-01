@@ -32,6 +32,7 @@ Implemented:
 - Lazy report rendering: only requested formats are generated, with PDF dependency preflight before any report file is written.
 - Baseline comparison to identify newly introduced and resolved findings and track health-score changes between JSON snapshots.
 - Optional Git history analysis for commit activity, changed-line churn, and high-churn file hotspots over a configurable time window.
+- A provider-neutral multi-model review foundation with independent reviewer contracts and deterministic consensus over repeated findings; no model is contacted and no repository source is transmitted by this foundation alone.
 - Unit tests for scanning, imports, symbol extraction, dependency resolution, cycle detection, graph export, module metrics, architecture rules, and all report formats.
 
 ## Analysis configuration

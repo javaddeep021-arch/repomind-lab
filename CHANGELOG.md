@@ -38,6 +38,11 @@ All notable RepoMind changes are documented here.
 
 ## [Unreleased]
 
+### Added
+- Introduce provider-neutral contracts for independent model reviews and deterministic multi-reviewer finding consensus.
+- Reject duplicate reviewer identities and prevent a single reviewer from inflating agreement through duplicate findings.
+- Keep the review foundation network-free; provider adapters and explicit source-sharing controls remain future work.
+
 - Explore richer historical metrics, trend visualizations, and additional language analyzers.
 
 ## [0.16.0] — 2027-01-01
