@@ -41,22 +41,20 @@ def _resolve_relative(source_path: Path, target: str, *, src_root: bool = False)
     return ".".join(part for part in [*package_parts, suffix] if part)
 
 
-def resolve_python_dependencies(
-    files: list[SourceFile], imports: list[Dependency],
-) -> DependencyResolution:
-    """Resolve repository imports and report ambiguous or unresolved local targets."""
-    python_files = sorted(
-        (item for item in files if item.language == "python"),
-        key=lambda item: item.path.as_posix(),
-    )
-    src_root = any(
-        len(item.path.parts) > 1 and item.path.parts[0] == "src"
-        for item in python_files
-    )
+@dataclass(frozen=True)
+class _ModuleIndex:
+    module_to_paths: dict[str, list[str]]
+    namespace_paths: dict[str, set[str]]
+    local_roots: set[str]
+    src_root: bool
 
+
+def _collect_modules(
+    python_files: list[SourceFile], src_root: bool,
+) -> tuple[dict[str, list[str]], dict[str, str], set[str]]:
     module_to_paths: dict[str, list[str]] = defaultdict(list)
-    package_initializers: set[str] = set()
     path_to_module: dict[str, str] = {}
+    package_initializers: set[str] = set()
     for source in python_files:
         path = source.path.as_posix()
         module = _module_name(source.path, src_root=src_root)
@@ -66,20 +64,25 @@ def resolve_python_dependencies(
         path_to_module[path] = module
         if source.path.stem == "__init__":
             package_initializers.add(module)
+    return dict(module_to_paths), path_to_module, package_initializers
 
-    for paths in module_to_paths.values():
-        paths.sort()
 
-    duplicate_findings: list[Finding] = []
-    for module, paths in sorted(module_to_paths.items()):
-        if len(paths) > 1:
-            duplicate_findings.append(Finding(
-                "DEP002",
-                f"Module name '{module}' is ambiguous; matching files: {', '.join(paths)}.",
-                paths[0],
-                severity=Severity.WARNING,
-            ))
+def _find_duplicate_modules(module_to_paths: dict[str, list[str]]) -> list[Finding]:
+    return [
+        Finding(
+            "DEP002",
+            f"Module name '{module}' is ambiguous; matching files: {', '.join(paths)}.",
+            paths[0],
+            severity=Severity.WARNING,
+        )
+        for module, paths in sorted(module_to_paths.items())
+        if len(paths) > 1
+    ]
 
+
+def _build_namespace_paths(
+    path_to_module: dict[str, str], package_initializers: set[str],
+) -> dict[str, set[str]]:
     namespace_paths: dict[str, set[str]] = defaultdict(set)
     for path, module in path_to_module.items():
         parts = module.split(".")
@@ -87,63 +90,127 @@ def resolve_python_dependencies(
             package = ".".join(parts[:index])
             if package not in package_initializers:
                 namespace_paths[package].add(path)
+    return dict(namespace_paths)
 
+
+def _build_module_index(files: list[SourceFile]) -> tuple[_ModuleIndex, list[Finding]]:
+    python_files = sorted(
+        (item for item in files if item.language == "python"),
+        key=lambda item: item.path.as_posix(),
+    )
+    src_root = any(
+        len(item.path.parts) > 1 and item.path.parts[0] == "src"
+        for item in python_files
+    )
+    module_to_paths, path_to_module, initializers = _collect_modules(
+        python_files, src_root,
+    )
+    duplicate_findings = _find_duplicate_modules(module_to_paths)
+    namespace_paths = _build_namespace_paths(path_to_module, initializers)
+    local_roots = {module.split(".", 1)[0] for module in module_to_paths}
+    local_roots.update(package.split(".", 1)[0] for package in namespace_paths)
+    return (
+        _ModuleIndex(
+            module_to_paths=module_to_paths,
+            namespace_paths=namespace_paths,
+            local_roots=local_roots,
+            src_root=src_root,
+        ),
+        duplicate_findings,
+    )
+
+
+def _resolve_import_target(
+    target: str, index: _ModuleIndex,
+) -> tuple[list[str] | None, bool]:
+    if not target:
+        return None, False
+    module_paths = index.module_to_paths.get(target)
+    if module_paths:
+        if len(module_paths) > 1:
+            return None, True
+        return module_paths, False
+    namespace_matches = index.namespace_paths.get(target)
+    if namespace_matches:
+        return sorted(namespace_matches), False
+    return None, False
+
+
+def _normalized_import_target(
+    dependency: Dependency, index: _ModuleIndex,
+) -> tuple[str, bool]:
+    target = dependency.target
+    relative = target.startswith(".")
+    if relative:
+        target = _resolve_relative(
+            Path(dependency.source), target, src_root=index.src_root,
+        ) or ""
+    return target, relative
+
+
+def _resolved_edges(
+    dependency: Dependency, matched_paths: list[str],
+) -> list[Dependency]:
+    return [
+        Dependency(dependency.source, path, "internal-python-import")
+        for path in matched_paths
+    ]
+
+
+def _unresolved_import_result(
+    dependency: Dependency,
+    target: str,
+    relative: bool,
+    ambiguous: bool,
+    index: _ModuleIndex,
+) -> tuple[list[Dependency], Dependency | None, Finding | None]:
+    parts = target.split(".") if target else []
+    is_local = relative or bool(parts and parts[0] in index.local_roots)
+    if not (ambiguous or is_local):
+        return [], None, None
+    finding = None
+    if not ambiguous:
+        finding = Finding(
+            "DEP003",
+            f"Could not resolve repository import '{dependency.target}'.",
+            dependency.source,
+            severity=Severity.INFO,
+        )
+    return [], dependency, finding
+
+
+def _resolve_import(
+    dependency: Dependency, index: _ModuleIndex,
+) -> tuple[list[Dependency], Dependency | None, Finding | None]:
+    if dependency.kind not in {"python-import", "python-import-from"}:
+        return [], None, None
+    target, relative = _normalized_import_target(dependency, index)
+    matched_paths, ambiguous = _resolve_import_target(target, index)
+    if matched_paths and not ambiguous:
+        return _resolved_edges(dependency, matched_paths), None, None
+    return _unresolved_import_result(
+        dependency, target, relative, ambiguous, index,
+    )
+
+
+def resolve_python_dependencies(
+    files: list[SourceFile], imports: list[Dependency],
+) -> DependencyResolution:
+    """Resolve repository imports and report ambiguous or unresolved local targets."""
+    index, findings = _build_module_index(files)
     resolved: list[Dependency] = []
     unresolved: list[Dependency] = []
-    findings = list(duplicate_findings)
     reported_unresolved: set[tuple[str, str]] = set()
-    local_roots = {
-        module.split(".", 1)[0] for module in module_to_paths
-    } | {
-        package.split(".", 1)[0] for package in namespace_paths
-    }
-
     for dependency in imports:
-        if dependency.kind not in {"python-import", "python-import-from"}:
+        edges, unresolved_import, finding = _resolve_import(dependency, index)
+        resolved.extend(edges)
+        if unresolved_import is None:
             continue
-        target = dependency.target
-        relative = target.startswith(".")
-        if relative:
-            target = _resolve_relative(Path(dependency.source), target, src_root=src_root) or ""
-
-        parts = target.split(".") if target else []
-        candidates = [target] if target else []
-        matched_paths: list[str] | None = None
-        ambiguous = False
-        for candidate in candidates:
-            module_paths = module_to_paths.get(candidate)
-            if module_paths:
-                if len(module_paths) > 1:
-                    ambiguous = True
-                    break
-                matched_paths = module_paths
-                break
-            namespace_matches = namespace_paths.get(candidate)
-            if namespace_matches:
-                matched_paths = sorted(namespace_matches)
-                break
-
-        if matched_paths and not ambiguous:
-            for target_path in matched_paths:
-                resolved.append(Dependency(
-                    source=dependency.source,
-                    target=target_path,
-                    kind="internal-python-import",
-                ))
-            continue
-
-        is_local_candidate = relative or bool(parts and parts[0] in local_roots)
-        if ambiguous or is_local_candidate:
-            unresolved.append(dependency)
-            key = (dependency.source, dependency.target)
-            if key not in reported_unresolved and not ambiguous:
-                findings.append(Finding(
-                    "DEP003",
-                    f"Could not resolve repository import '{dependency.target}'.",
-                    dependency.source,
-                    severity=Severity.INFO,
-                ))
-                reported_unresolved.add(key)
+        unresolved.append(unresolved_import)
+        key = (dependency.source, dependency.target)
+        if finding is not None and key not in reported_unresolved:
+            findings.append(finding)
+            reported_unresolved.add(key)
 
     unique_edges = {
         (item.source, item.target, item.kind): item for item in resolved

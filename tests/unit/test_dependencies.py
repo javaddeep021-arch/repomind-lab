@@ -157,3 +157,66 @@ def test_legacy_dependencies_module_reexports_public_api():
     assert legacy_cycle_detector is find_circular_dependencies
     assert legacy_resolver is resolve_internal_dependencies
     assert legacy_full_resolver is resolve_python_dependencies
+
+
+def test_resolves_relative_import_that_ascends_one_package_level():
+    files = [
+        SourceFile(Path("pkg/__init__.py"), "python", 1),
+        SourceFile(Path("pkg/core.py"), "python", 1),
+        SourceFile(Path("pkg/sub/__init__.py"), "python", 1),
+        SourceFile(Path("pkg/sub/service.py"), "python", 1),
+    ]
+    imports = [
+        Dependency("pkg/sub/service.py", "..core", "python-import-from")
+    ]
+
+    resolved = resolve_internal_dependencies(files, imports)
+
+    assert [(item.source, item.target) for item in resolved] == [
+        ("pkg/sub/service.py", "pkg/core.py")
+    ]
+
+
+def test_ignores_non_python_dependency_kinds():
+    from repomind.analysis.dependency_resolver import resolve_python_dependencies
+
+    files = [SourceFile(Path("pkg/core.py"), "python", 1)]
+    imports = [
+        Dependency("app.js", "pkg.core", "javascript-import"),
+        Dependency("app.py", "pkg.core", "python-import"),
+    ]
+
+    resolution = resolve_python_dependencies(files, imports)
+
+    assert [(item.source, item.target) for item in resolution.dependencies] == [
+        ("app.py", "pkg/core.py")
+    ]
+
+
+def test_duplicate_unresolved_imports_keep_edges_but_deduplicate_findings():
+    from repomind.analysis.dependency_resolver import resolve_python_dependencies
+
+    files = [
+        SourceFile(Path("pkg/__init__.py"), "python", 1),
+        SourceFile(Path("app.py"), "python", 1),
+    ]
+    missing = Dependency("app.py", "pkg.missing", "python-import")
+
+    resolution = resolve_python_dependencies(files, [missing, missing])
+
+    assert resolution.dependencies == []
+    assert len(resolution.unresolved_imports) == 2
+    assert [item.rule_id for item in resolution.findings] == ["DEP003"]
+
+
+def test_root_package_initializer_does_not_create_empty_module_name():
+    from repomind.analysis.dependency_resolver import resolve_python_dependencies
+
+    resolution = resolve_python_dependencies(
+        [SourceFile(Path("__init__.py"), "python", 1)],
+        [Dependency("app.py", "external", "python-import")],
+    )
+
+    assert resolution.dependencies == []
+    assert resolution.findings == []
+    assert resolution.unresolved_imports == []
