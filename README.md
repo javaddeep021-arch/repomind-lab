@@ -124,6 +124,13 @@ Choose a different history window and include the metrics in JSON:
 
 Git history analysis is read-only and counts committed changes only; uncommitted working-tree edits are not included. Binary-file changes are counted as commits touching a file but excluded from added/deleted line totals.
 
+Track quality over repeated analysis runs with a local append-only JSONL history file:
+
+    repomind analyze . --history .repomind/quality-history.jsonl
+    repomind analyze . --history .repomind/quality-history.jsonl --json
+
+The first run records a starting snapshot. Later runs compare health score, finding count, source-file count, and total source lines with the latest snapshot for the same repository. The history file is opt-in, remains local, and is not created during ordinary analysis. Keep it outside scanned source directories when practical; malformed or unsupported records are rejected rather than silently overwritten.
+
 Write a Markdown report:
 
     repomind analyze . --markdown reports/analysis.md

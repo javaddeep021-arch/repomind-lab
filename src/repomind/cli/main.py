@@ -5,6 +5,7 @@ from typing import Protocol
 
 from repomind.api import analyze_repository
 from repomind.analysis.baseline import compare_with_baseline, load_baseline
+from repomind.analysis.history import build_history_snapshot, record_history
 from repomind.domain.config import AnalysisConfig
 from repomind.infrastructure.git_history import analyze_git_history
 from repomind.reporting.dependency_graph import render_dependency_graph_dot
@@ -21,6 +22,7 @@ def build_parser() -> argparse.ArgumentParser:
     analyze.add_argument("path", nargs="?", default=".")
     analyze.add_argument("--json", action="store_true", help="Print JSON.")
     analyze.add_argument("--baseline", metavar="FILE", help="Compare against a previous RepoMind JSON report.")
+    analyze.add_argument("--history", metavar="FILE", help="Append a local quality snapshot and compare it with the previous run.")
     analyze.add_argument("--git-history", action="store_true", help="Include committed Git churn from the last 90 days.")
     analyze.add_argument("--git-history-days", type=int, default=90, metavar="DAYS", help="Git history window in days (default: 90).")
     analyze.add_argument("--config", metavar="FILE", help="Load versioned analysis options from a JSON file.")
@@ -108,7 +110,7 @@ def build_json_report(args: argparse.Namespace, result, context: ReportContext) 
     return report
 
 
-def print_text_report(args: argparse.Namespace, result, context: ReportContext, baseline_comparison=None) -> None:
+def print_text_report(args: argparse.Namespace, result, context: ReportContext, baseline_comparison=None, history_comparison=None) -> None:
     print(f"RepoMind analysis: {context.root}")
     print(f"Source files: {len(result.files)}")
     print(f"Total lines:  {context.total_lines}")
@@ -141,6 +143,14 @@ def print_text_report(args: argparse.Namespace, result, context: ReportContext, 
         print(f"  Churn: +{history.additions} / -{history.deletions} lines")
         for item in history.hotspots:
             print(f"  {item.path}: {item.commits} commits, +{item.additions}/-{item.deletions} lines")
+    if history_comparison is not None:
+        print("Quality history:")
+        print(f"  Recorded runs: {history_comparison['recorded_runs']}")
+        if history_comparison["previous_run"]:
+            for label, key in (("Health score", "health_score_delta"), ("Findings", "finding_count_delta"), ("Files", "file_count_delta"), ("Lines", "total_lines_delta")):
+                print(f"  {label} change: {history_comparison[key]:+d}")
+        else:
+            print("  First snapshot for this repository.")
     if baseline_comparison is not None:
         delta = baseline_comparison["health_score_delta"]
         sign = "+" if delta > 0 else ""
@@ -182,6 +192,14 @@ def main() -> int:
         except ValueError as error:
             print(f"error: {error}")
             return 2
+    history_comparison = None
+    if args.history:
+        try:
+            snapshot = build_history_snapshot(result, args.path, context.health_score)
+            history_comparison = record_history(args.history, snapshot)
+        except ValueError as error:
+            print(f"error: {error}")
+            return 2
     write_status = write_requested_reports(args, result, context)
     if write_status:
         return write_status
@@ -189,6 +207,8 @@ def main() -> int:
         report = build_json_report(args, result, context)
         if baseline_comparison is not None:
             report["baseline_comparison"] = baseline_comparison
+        if history_comparison is not None:
+            report["quality_history"] = history_comparison
         if git_history is not None:
             report["git_history"] = {
                 "since_days": git_history.since_days, "commit_count": git_history.commit_count,
@@ -202,7 +222,7 @@ def main() -> int:
             }
         print(json.dumps(report, indent=2))
         return 0
-    print_text_report(args, result, context, baseline_comparison)
+    print_text_report(args, result, context, baseline_comparison, history_comparison)
     return 0
 
 
