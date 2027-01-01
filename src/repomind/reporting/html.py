@@ -6,6 +6,7 @@ from pathlib import Path
 
 from repomind.analysis.health import calculate_health_score, health_label
 from repomind.domain.models import AnalysisResult
+from repomind.reporting.dependency_graph import render_dependency_graph_svg
 
 
 def render_html_report(result: AnalysisResult, root: str | Path) -> str:
@@ -31,6 +32,7 @@ def render_html_report(result: AnalysisResult, root: str | Path) -> str:
     )
 
     score = calculate_health_score(result)
+    graph_svg = render_dependency_graph_svg(result.dependencies)
 
     def e(value: object) -> str:
         return escape(str(value))
@@ -92,6 +94,8 @@ table {{ border-collapse: collapse; width: 100%; overflow-wrap: anywhere; }}
 th, td {{ text-align: left; padding: 10px; border-bottom: 1px solid #e5e8ef; }}
 th {{ background: #f1f4f9; }}
 .note {{ color: #596579; }}
+.graph-wrap {{ overflow: auto; border: 1px solid #e5e8ef; border-radius: 9px; background: #fbfcff; }}
+.dependency-graph {{ display: block; width: 100%; min-width: 700px; height: auto; }}
 footer {{ text-align: center; color: #697386; padding: 20px; }}
 </style>
 </head>
@@ -118,6 +122,7 @@ footer {{ text-align: center; color: #697386; padding: 20px; }}
 <tr><th>Function</th><th>Location</th><th>Score</th><th>Level</th></tr>{complexity_rows}</table></section>
 <section><h2>Module coupling</h2><table>
 <tr><th>Python file</th><th>Fan-in</th><th>Fan-out</th></tr>{metric_rows}</table></section>
+<section><h2>Dependency graph</h2><p class="note">Arrows show internal Python imports. Scroll horizontally on smaller screens.</p><div class="graph-wrap">{graph_svg}</div></section>
 <section><h2>Python symbols</h2><table>
 <tr><th>Kind</th><th>Name</th><th>Location</th></tr>{symbol_rows}</table></section>
 <section><h2>Internal dependencies</h2><table>
