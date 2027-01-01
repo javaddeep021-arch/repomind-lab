@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "repomind"
-version = "0.10.0"
+version = "0.11.0"
 description = "A lightweight, local-first repository analyzer"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -12,6 +12,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+pdf = ["reportlab>=4.0"]
 
 [project.scripts]
 repomind = "repomind.cli.main:main"

@@ -2,7 +2,7 @@
 
 A lightweight, local-first tool for inspecting source-code repositories. It discovers source files, identifies languages, counts lines, and extracts Python symbols, import dependencies, module-coupling metrics, function complexity, and configurable architecture-rule violations.
 
-## Status: 0.10.0 — Interactive Dependency Graph and HTML Reporting
+## Status: 0.11.0 — Optional PDF Reporting
 
 Implemented:
 - Source-file discovery with configurable excluded directories.
@@ -21,8 +21,8 @@ Implemented:
 - Clickable graph nodes that jump to expandable module details, including imports, importers, fan-in, and fan-out.
 - Deduplicated dependency edges for readable graph output.
 - Syntax-error findings with file and line information.
-- Text, JSON, Markdown, and HTML command-line reports.
-- Unit tests for scanning, imports, symbol extraction, dependency resolution, cycle detection, graph export, module metrics, architecture rules, and Markdown reporting.
+- Text, JSON, Markdown, HTML, and optional PDF command-line reports.
+- Unit tests for scanning, imports, symbol extraction, dependency resolution, cycle detection, graph export, module metrics, architecture rules, and all report formats.
 
 ## Architecture configuration
 
@@ -46,6 +46,10 @@ Python 3.10 or newer.
     . .venv/bin/activate
     python -m pip install -e ".[dev]"
 
+For PDF report support, install the optional extra:
+
+    python -m pip install -e ".[dev,pdf]"
+
 ## Usage
 
 Analyze a repository:
@@ -63,6 +67,10 @@ Write a Markdown report:
 Write a standalone HTML report with a clickable dependency graph:
 
     repomind analyze . --html reports/analysis.html
+
+Write a PDF summary report (requires the optional `pdf` extra):
+
+    repomind analyze . --pdf reports/analysis.pdf
 
 Export the internal dependency graph:
 
@@ -93,5 +101,5 @@ The Markdown report includes a 0–100 triage indicator. Each error finding dedu
 - Local-first: source code stays on the user's machine.
 - Read-only analysis: scanned source files are never modified. Reports are written only to explicitly requested output paths.
 - Safe parsing: Python source is parsed, never imported or executed.
-- Small core: no runtime third-party dependencies.
+- Small core: no mandatory runtime third-party dependencies; PDF support is optional.
 - Testable: filesystem and analysis behavior are covered by unit tests.

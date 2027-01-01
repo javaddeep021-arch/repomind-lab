@@ -106,3 +106,10 @@ def test_cli_json_reports_empty_complexity_collection(tmp_path, monkeypatch, cap
 
     assert report["complexity_count"] == 0
     assert report["complexity"] == []
+
+
+def test_pdf_option_is_available():
+    from repomind.cli.main import build_parser
+
+    args = build_parser().parse_args(["analyze", ".", "--pdf", "reports/result.pdf"])
+    assert args.pdf == "reports/result.pdf"
