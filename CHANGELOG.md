@@ -6,7 +6,7 @@ All notable RepoMind changes are documented here.
 
 - Explore optional Git history analysis and additional language analyzers.
 
-## [0.14.0] — In development
+## [0.14.0] — 2027-01-01
 
 ### Added
 - Configurable `GRAPH001` warnings for dense strongly connected production-module groups.
