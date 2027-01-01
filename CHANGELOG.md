@@ -4,9 +4,14 @@ All notable RepoMind changes are documented here.
 
 ## [Unreleased]
 
-- Continue with graph-level highly connected component analysis.
+- Explore optional Git history analysis and additional language analyzers.
 
-## [0.13.0] — In development
+## [0.14.0] — In development
+
+### Added
+- Configurable `GRAPH001` warnings for dense strongly connected production-module groups.
+
+## [0.13.0] — 2027-01-01
 
 ### Added
 - Compare current findings against a saved JSON baseline; report new/resolved findings and health-score delta.
@@ -14,6 +19,7 @@ All notable RepoMind changes are documented here.
 - Configurable `COUPLING001` warnings for modules whose combined fan-in and fan-out reaches the configured threshold.
 - Coupling scores in JSON, Markdown, HTML, and PDF reports; hotspot summary in CLI output.
 - Configurable `SIZE001` warnings for source files at or above a physical-line threshold (default 500).
+- Configurable `GRAPH001` warnings for strongly connected production-module groups meeting minimum size and directed-edge-density thresholds.
 
 ## [0.12.0] — 2027-01-01
 

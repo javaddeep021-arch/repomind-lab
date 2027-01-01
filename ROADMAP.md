@@ -27,7 +27,7 @@ This roadmap is provisional and will be refined as the project is tested on real
 - [x] Detect dependency direction violations.
 - [x] Report highly coupled modules using configurable fan-in/fan-out thresholds.
 - [x] Report oversized source modules with a configurable line-count threshold.
-- [ ] Report highly connected components.
+- [x] Report dense strongly connected components using configurable size and edge-density thresholds.
 - [x] Include file and line references in syntax findings.
 
 ## Milestone 0.4 — Reports and usability

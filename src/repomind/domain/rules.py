@@ -26,6 +26,10 @@ RULES: dict[str, RuleDefinition] = {
         "ARCH001", "Architecture layer direction", Severity.WARNING,
         "An inner architecture layer depends on a more external layer.",
     ),
+    "GRAPH001": RuleDefinition(
+        "GRAPH001", "Dense dependency component", Severity.WARNING,
+        "A strongly connected group of production modules exceeds the configured size and internal edge-density thresholds.",
+    ),
     "CYC001": RuleDefinition(
         "CYC001", "Circular dependency", Severity.WARNING,
         "Two or more internal modules form a directed dependency cycle.",
