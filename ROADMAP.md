@@ -26,7 +26,8 @@ This roadmap is provisional and will be refined as the project is tested on real
 - [x] Add configurable architecture boundary rules.
 - [x] Detect dependency direction violations.
 - [x] Report highly coupled modules using configurable fan-in/fan-out thresholds.
-- [ ] Report oversized modules and highly connected components.
+- [x] Report oversized source modules with a configurable line-count threshold.
+- [ ] Report highly connected components.
 - [x] Include file and line references in syntax findings.
 
 ## Milestone 0.4 — Reports and usability
@@ -46,9 +47,6 @@ This roadmap is provisional and will be refined as the project is tested on real
 - [x] Harden src-layout, namespace-package, duplicate-module, and relative-import resolution.
 - [x] Add shared report context and lazy format renderers.
 - [x] Add CI matrix, integration coverage, and a core coverage gate.
-- [x] Add baseline comparison.
-- [x] Report highly coupled modules using configurable fan-in/fan-out thresholds.
-- [ ] Report oversized modules and highly connected components.
 
 ## Later exploration
 

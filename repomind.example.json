@@ -15,5 +15,8 @@
   },
   "coupling": {
     "warning_threshold": 8
+  },
+  "size": {
+    "warning_threshold_lines": 500
   }
 }
