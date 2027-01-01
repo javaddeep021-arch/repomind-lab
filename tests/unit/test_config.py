@@ -1,0 +1,66 @@
+import json
+
+import pytest
+
+from repomind.domain.config import AnalysisConfig
+
+
+def test_loads_versioned_config_and_legacy_architecture_shape(tmp_path):
+    path = tmp_path / "repomind.json"
+    path.write_text(json.dumps({"architecture": {"layers": ["domain", "application"]}}), encoding="utf-8")
+    config = AnalysisConfig.from_file(path)
+    assert config.architecture_layers == ("domain", "application")
+    assert config.complexity_warning_threshold == 10
+    assert config.max_source_file_bytes == 1_000_000
+
+
+def test_loads_scan_and_complexity_options(tmp_path):
+    path = tmp_path / "repomind.json"
+    path.write_text(json.dumps({
+        "config_version": 1,
+        "scan": {"excluded_dirs": ["vendor"], "include": ["src/**/*.py"],
+                 "exclude": ["src/**/generated.py"], "max_source_file_bytes": 2048},
+        "complexity": {"warning_threshold": 5, "error_threshold": 9},
+        "architecture": {"layers": ["domain", "application"]},
+    }), encoding="utf-8")
+    config = AnalysisConfig.from_file(path)
+    assert config.excluded_dirs == frozenset({"vendor"})
+    assert config.include_patterns == ("src/**/*.py",)
+    assert config.exclude_patterns == ("src/**/generated.py",)
+    assert config.complexity_warning_threshold == 5
+    assert config.complexity_error_threshold == 9
+    assert config.max_source_file_bytes == 2048
+
+
+def test_rejects_unsupported_config_version(tmp_path):
+    path = tmp_path / "repomind.json"
+    path.write_text('{"config_version": 2}', encoding="utf-8")
+    with pytest.raises(ValueError, match="Unsupported config_version"):
+        AnalysisConfig.from_file(path)
+
+
+def test_rejects_invalid_complexity_thresholds(tmp_path):
+    path = tmp_path / "repomind.json"
+    path.write_text('{"complexity": {"warning_threshold": 10, "error_threshold": 10}}', encoding="utf-8")
+    with pytest.raises(ValueError, match="Complexity thresholds"):
+        AnalysisConfig.from_file(path)
+
+
+def test_cli_patterns_extend_config_patterns():
+    config = AnalysisConfig(include_patterns=("src/*.py",)).with_cli_patterns(
+        include=["tests/*.py"], exclude=["tests/data.py"]
+    )
+    assert config.include_patterns == ("src/*.py", "tests/*.py")
+    assert config.exclude_patterns == ("tests/data.py",)
+
+
+def test_analysis_automatically_loads_repository_config(tmp_path):
+    from repomind.application.use_cases.analyze_repository import analyze_repository
+
+    (tmp_path / "included.py").write_text("pass\n", encoding="utf-8")
+    (tmp_path / "ignored.py").write_text("pass\n", encoding="utf-8")
+    (tmp_path / "repomind.json").write_text(
+        '{"scan": {"include": ["included.py"]}}', encoding="utf-8"
+    )
+    result = analyze_repository(tmp_path)
+    assert [item.path.as_posix() for item in result.files] == ["included.py"]

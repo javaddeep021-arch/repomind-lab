@@ -21,7 +21,9 @@ DEFAULT_EXCLUDED_DIRS = {
 MAX_SOURCE_FILE_BYTES = 1_000_000
 
 
-def scan_repository(root: str | Path, *, excluded_dirs: set[str] | None = None) -> AnalysisResult:
+def scan_repository(root: str | Path, *, excluded_dirs: set[str] | None = None,
+                    include_patterns: tuple[str, ...] = (), exclude_patterns: tuple[str, ...] = (),
+                    max_source_file_bytes: int = MAX_SOURCE_FILE_BYTES) -> AnalysisResult:
     """Scan supported, reasonably sized source files without modifying the repository."""
     repository = Path(root).expanduser().resolve()
     if not repository.exists():
@@ -37,11 +39,15 @@ def scan_repository(root: str | Path, *, excluded_dirs: set[str] | None = None) 
         relative = path.relative_to(repository)
         if any(part in excluded for part in relative.parts[:-1]):
             continue
+        if include_patterns and not any(relative.match(pattern) for pattern in include_patterns):
+            continue
+        if any(relative.match(pattern) for pattern in exclude_patterns):
+            continue
         language = LANGUAGE_BY_SUFFIX.get(path.suffix.lower())
         if language is None:
             continue
         try:
-            if path.stat().st_size > MAX_SOURCE_FILE_BYTES:
+            if path.stat().st_size > max_source_file_bytes:
                 continue
             content = path.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):

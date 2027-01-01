@@ -1,10 +1,16 @@
 {
+  "config_version": 1,
+  "scan": {
+    "excluded_dirs": [".git", ".hg", ".svn", ".venv", "venv", "env", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "node_modules", "dist", "build"],
+    "include": [],
+    "exclude": [],
+    "max_source_file_bytes": 1000000
+  },
   "architecture": {
-    "layers": [
-      "domain",
-      "application",
-      "infrastructure",
-      "cli"
-    ]
+    "layers": ["domain", "application", "analysis", "infrastructure", "reporting", "cli"]
+  },
+  "complexity": {
+    "warning_threshold": 10,
+    "error_threshold": 20
   }
 }

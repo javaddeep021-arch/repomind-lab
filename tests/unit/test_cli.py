@@ -113,3 +113,23 @@ def test_pdf_option_is_available():
 
     args = build_parser().parse_args(["analyze", ".", "--pdf", "reports/result.pdf"])
     assert args.pdf == "reports/result.pdf"
+
+
+def test_cli_include_flag_filters_source_files(tmp_path, monkeypatch, capsys):
+    (tmp_path / "keep.py").write_text("pass\n", encoding="utf-8")
+    (tmp_path / "skip.py").write_text("pass\n", encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["repomind", "analyze", str(tmp_path), "--include", "keep.py", "--json"])
+    assert main() == 0
+    report = json.loads(capsys.readouterr().out)
+    assert [item["path"] for item in report["files"]] == ["keep.py"]
+
+
+def test_cli_loads_custom_config_file(tmp_path, monkeypatch, capsys):
+    (tmp_path / "one.py").write_text("pass\n", encoding="utf-8")
+    (tmp_path / "two.py").write_text("pass\n", encoding="utf-8")
+    config = tmp_path / "custom.json"
+    config.write_text('{"config_version": 1, "scan": {"include": ["one.py"]}}', encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["repomind", "analyze", str(tmp_path), "--config", str(config), "--json"])
+    assert main() == 0
+    report = json.loads(capsys.readouterr().out)
+    assert [item["path"] for item in report["files"]] == ["one.py"]

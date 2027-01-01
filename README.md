@@ -4,6 +4,8 @@ A lightweight, local-first tool for inspecting source-code repositories. It disc
 
 ## Status: 0.11.0 — Optional PDF Reporting
 
+Development for 0.12.0 is underway on the `feat/architecture-foundation-012` branch.
+
 Implemented:
 - Source-file discovery with configurable excluded directories.
 - Language identification and line counting.
@@ -24,17 +26,30 @@ Implemented:
 - Text, JSON, Markdown, HTML, and optional PDF command-line reports.
 - Unit tests for scanning, imports, symbol extraction, dependency resolution, cycle detection, graph export, module metrics, architecture rules, and all report formats.
 
-## Architecture configuration
+## Analysis configuration
 
-Create `repomind.json` in the repository root. The layer list is ordered from innermost to outermost. A layer may depend on itself or any earlier layer, but not on a later layer.
+RepoMind loads an optional `repomind.json` from the repository root. Existing architecture-only files remain supported. Configuration files use schema version 1 (the version may be omitted for legacy files):
 
     {
+      "config_version": 1,
+      "scan": {
+        "excluded_dirs": [".git", ".venv", "__pycache__", "node_modules"],
+        "include": ["src/**/*.py"],
+        "exclude": ["src/**/generated.py"],
+        "max_source_file_bytes": 1000000
+      },
       "architecture": {
-        "layers": ["domain", "application", "infrastructure", "cli"]
+        "layers": ["domain", "application", "analysis", "infrastructure", "reporting", "cli"]
+      },
+      "complexity": {
+        "warning_threshold": 10,
+        "error_threshold": 20
       }
     }
 
-RepoMind reports an `ARCH001` warning when an internal Python dependency points outward. Files that do not belong to a configured layer are ignored. If no `repomind.json` exists, architecture checks are disabled. `repomind.example.json` provides a starting template.
+`scan.include` is optional; when non-empty, only matching repository-relative paths are scanned. Exclude patterns take precedence. `excluded_dirs` controls directory names omitted during traversal, and `max_source_file_bytes` limits individual source files. Complexity thresholds are positive integers, with the error threshold greater than the warning threshold. Invalid configuration is reported as a CLI error (exit code 2). `repomind.example.json` is the complete starter template.
+
+The architecture layer list is ordered from innermost to outermost. A layer may depend on itself or any earlier layer, but not on a later layer. RepoMind reports an `ARCH001` warning when an internal Python dependency points outward. Files that do not belong to a configured layer are ignored. If no configuration file defines architecture layers, architecture checks are disabled.
 
 ## Requirements
 
@@ -52,9 +67,17 @@ For PDF report support, install the optional extra:
 
 ## Usage
 
-Analyze a repository:
+Analyze a repository (automatically loading `repomind.json` when present):
 
     repomind analyze .
+
+Limit analysis to matching paths (repeat flags to add patterns):
+
+    repomind analyze . --include "src/**/*.py" --exclude "src/**/generated.py"
+
+Load a specific configuration file:
+
+    repomind analyze . --config config/repomind.json
 
 Print a JSON report including symbols, module metrics, and per-function complexity:
 

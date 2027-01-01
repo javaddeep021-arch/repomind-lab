@@ -5,6 +5,7 @@ from pathlib import Path
 
 from repomind.analysis.health import calculate_health_score, health_label
 from repomind.application.use_cases.analyze_repository import analyze_repository
+from repomind.domain.config import AnalysisConfig
 from repomind.reporting.dependency_graph import render_dependency_graph_dot
 from repomind.reporting.markdown import render_markdown_report
 from repomind.reporting.html import render_html_report
@@ -17,6 +18,9 @@ def build_parser() -> argparse.ArgumentParser:
     analyze = subparsers.add_parser("analyze", help="Scan source files.")
     analyze.add_argument("path", nargs="?", default=".")
     analyze.add_argument("--json", action="store_true", help="Print JSON.")
+    analyze.add_argument("--config", metavar="FILE", help="Load versioned analysis options from a JSON file.")
+    analyze.add_argument("--include", dest="include_patterns", action="append", default=[], metavar="GLOB", help="Include paths matching GLOB (repeatable).")
+    analyze.add_argument("--exclude", dest="exclude_patterns", action="append", default=[], metavar="GLOB", help="Exclude paths matching GLOB (repeatable).")
     analyze.add_argument("--graph-dot", metavar="FILE", help="Write the internal dependency graph as a Graphviz DOT file.")
     analyze.add_argument("--markdown", metavar="FILE", help="Write a Markdown analysis report to FILE.")
     analyze.add_argument("--html", metavar="FILE", help="Write an HTML analysis report to FILE.")
@@ -117,7 +121,13 @@ def print_text_report(args: argparse.Namespace, result, languages: Counter, tota
 def main() -> int:
     args = build_parser().parse_args()
     try:
-        result = analyze_repository(Path(args.path))
+        if args.config:
+            options = AnalysisConfig.from_file(args.config)
+        else:
+            config_path = Path(args.path).expanduser() / "repomind.json"
+            options = AnalysisConfig.from_file(config_path) if config_path.is_file() else AnalysisConfig()
+        options = options.with_cli_patterns(args.include_patterns, args.exclude_patterns)
+        result = analyze_repository(Path(args.path), options)
     except (FileNotFoundError, NotADirectoryError, ValueError) as error:
         print(f"error: {error}")
         return 2
