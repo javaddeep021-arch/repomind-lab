@@ -4,18 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "repomind"
-version = "0.11.0"
+dynamic = ["version"]
 description = "A lightweight, local-first repository analyzer"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "pytest-cov>=5.0"]
 pdf = ["reportlab>=4.0"]
 
 [project.scripts]
 repomind = "repomind.cli.main:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "repomind.__version__"}
 
 [tool.setuptools]
 package-dir = {"" = "src"}
@@ -26,4 +29,12 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-ra"
+addopts = "-ra --cov=repomind.domain --cov=repomind.analysis --cov=repomind.application --cov-report=term-missing --cov-fail-under=80"
+
+[tool.coverage.run]
+branch = true
+source = ["repomind.domain", "repomind.analysis", "repomind.application"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

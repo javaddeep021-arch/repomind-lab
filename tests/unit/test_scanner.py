@@ -69,3 +69,22 @@ def test_include_and_exclude_globs_are_applied_deterministically(tmp_path: Path)
     result = scan_repository(tmp_path, include_patterns=("src/*.py",),
                              exclude_patterns=("src/generated.py",))
     assert [item.path.as_posix() for item in result.files] == ["src/app.py"]
+
+
+def test_recursive_glob_matches_zero_or_many_directory_levels(tmp_path: Path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "root.py").write_text("pass\\n", encoding="utf-8")
+    deep = tmp_path / "src" / "pkg" / "sub"
+    deep.mkdir(parents=True)
+    (deep / "module.py").write_text("pass\\n", encoding="utf-8")
+    (deep / "generated.py").write_text("pass\\n", encoding="utf-8")
+
+    result = scan_repository(
+        tmp_path,
+        include_patterns=("src/**/*.py",),
+        exclude_patterns=("src/**/generated.py",),
+    )
+
+    assert [item.path.as_posix() for item in result.files] == [
+        "src/pkg/sub/module.py", "src/root.py"
+    ]
