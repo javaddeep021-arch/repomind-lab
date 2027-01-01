@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Protocol
 
 from repomind.api import analyze_repository
+from repomind.cli.presentation import build_json_report, print_text_report
 from repomind.analysis.baseline import compare_with_baseline, load_baseline
 from repomind.analysis.history import build_history_snapshot, record_history
 from repomind.domain.config import AnalysisConfig
@@ -92,114 +93,48 @@ def write_requested_reports(args: argparse.Namespace, result, context: ReportCon
     return 0
 
 
-def build_json_report(args: argparse.Namespace, result, context: ReportContext) -> dict:
-    report = result.to_dict()
-    report.update({
-        "root": str(context.root),
-        "file_count": len(result.files),
-        "total_lines": context.total_lines,
-        "languages": dict(context.languages),
-        "symbol_count": len(context.symbols),
-        "complexity_count": len(context.complexity),
-        "raw_import_count": len(context.raw_imports),
-        "internal_dependency_count": len(context.internal_dependencies),
-        "unresolved_import_count": context.unresolved_import_count,
-        "health_score": context.health_score,
-        "health_label": context.health_label,
-    })
-    return report
+
+def _analyze(args: argparse.Namespace):
+    if args.config:
+        options = AnalysisConfig.from_file(args.config)
+    else:
+        config_path = Path(args.path).expanduser() / "repomind.json"
+        options = AnalysisConfig.from_file(config_path) if config_path.is_file() else AnalysisConfig()
+    options = options.with_cli_patterns(args.include_patterns, args.exclude_patterns)
+    return analyze_repository(Path(args.path), options)
 
 
-def print_text_report(args: argparse.Namespace, result, context: ReportContext, baseline_comparison=None, history_comparison=None) -> None:
-    print(f"RepoMind analysis: {context.root}")
-    print(f"Source files: {len(result.files)}")
-    print(f"Total lines:  {context.total_lines}")
-    for language, count in context.languages:
-        print(f"  {language}: {count} file(s)")
-    print(f"Python symbols: {len(context.symbols)}")
-    print(f"Python modules measured: {len(context.module_metrics)}")
-    hotspot_paths = {item.file_path for item in context.findings if item.rule_id == "COUPLING001"}
-    hotspots = sorted(
-        (item for item in context.module_metrics if item.file_path in hotspot_paths),
-        key=lambda item: (-item.coupling_score, item.file_path),
-    )
-    if hotspots:
-        print(f"Coupling hotspots: {len(hotspots)}")
-        for item in hotspots[:10]:
-            print(f"  {item.file_path}: fan-in {item.fan_in}, fan-out {item.fan_out}, score {item.coupling_score}")
-    print(f"Python imports: {len(context.raw_imports)}")
-    print(f"Internal dependencies: {len(context.internal_dependencies)}")
-    print(f"Unresolved local imports: {context.unresolved_import_count}")
-    print(f"Findings: {len(context.findings)}")
-    for finding in context.findings:
-        location = f":{finding.line}" if finding.line else ""
-        print(f"  [{finding.severity}] {finding.rule_id} {finding.file_path}{location}: {finding.message}")
-    if not context.languages:
-        print("No supported source files found.")
-    if getattr(args, "git_history", False):
-        history = args.git_history_summary
-        print(f"Git history (last {history.since_days} days):")
-        print(f"  Commits: {history.commit_count}; files changed: {history.files_changed}")
-        print(f"  Churn: +{history.additions} / -{history.deletions} lines")
-        for item in history.hotspots:
-            print(f"  {item.path}: {item.commits} commits, +{item.additions}/-{item.deletions} lines")
-    if history_comparison is not None:
-        print("Quality history:")
-        print(f"  Recorded runs: {history_comparison['recorded_runs']}")
-        if history_comparison["previous_run"]:
-            for label, key in (("Health score", "health_score_delta"), ("Findings", "finding_count_delta"), ("Files", "file_count_delta"), ("Lines", "total_lines_delta")):
-                print(f"  {label} change: {history_comparison[key]:+d}")
-        else:
-            print("  First snapshot for this repository.")
-    if baseline_comparison is not None:
-        delta = baseline_comparison["health_score_delta"]
-        sign = "+" if delta > 0 else ""
-        print("Baseline comparison:")
-        print(f"  New findings: {baseline_comparison['new_finding_count']}")
-        print(f"  Resolved findings: {baseline_comparison['resolved_finding_count']}")
-        print(f"  Health score change: {sign}{delta} ({baseline_comparison['previous_health_score']} -> {baseline_comparison['current_health_score']})")
+def _load_git_history(args: argparse.Namespace):
+    if not args.git_history:
+        return None
+    history = analyze_git_history(args.path, args.git_history_days)
+    args.git_history_summary = history
+    return history
+
+
+def _build_comparisons(args, result, context):
+    baseline_comparison = None
+    if args.baseline:
+        baseline = load_baseline(args.baseline)
+        baseline_comparison = compare_with_baseline(result, context.health_score, baseline)
+    history_comparison = None
+    if args.history:
+        snapshot = build_history_snapshot(result, args.path, context.health_score)
+        history_comparison = record_history(args.history, snapshot)
+    return baseline_comparison, history_comparison
 
 
 def main() -> int:
     args = build_parser().parse_args()
     try:
-        if args.config:
-            options = AnalysisConfig.from_file(args.config)
-        else:
-            config_path = Path(args.path).expanduser() / "repomind.json"
-            options = AnalysisConfig.from_file(config_path) if config_path.is_file() else AnalysisConfig()
-        options = options.with_cli_patterns(args.include_patterns, args.exclude_patterns)
-        result = analyze_repository(Path(args.path), options)
+        result = _analyze(args)
+        git_history = _load_git_history(args)
+        context = build_report_context(result, args.path)
+        baseline_comparison, history_comparison = _build_comparisons(args, result, context)
     except (FileNotFoundError, NotADirectoryError, ValueError) as error:
         print(f"error: {error}")
         return 2
 
-    git_history = None
-    if args.git_history:
-        try:
-            git_history = analyze_git_history(args.path, args.git_history_days)
-        except ValueError as error:
-            print(f"error: {error}")
-            return 2
-        args.git_history_summary = git_history
-
-    context = build_report_context(result, args.path)
-    baseline_comparison = None
-    if args.baseline:
-        try:
-            baseline = load_baseline(args.baseline)
-            baseline_comparison = compare_with_baseline(result, context.health_score, baseline)
-        except ValueError as error:
-            print(f"error: {error}")
-            return 2
-    history_comparison = None
-    if args.history:
-        try:
-            snapshot = build_history_snapshot(result, args.path, context.health_score)
-            history_comparison = record_history(args.history, snapshot)
-        except ValueError as error:
-            print(f"error: {error}")
-            return 2
     write_status = write_requested_reports(args, result, context)
     if write_status:
         return write_status

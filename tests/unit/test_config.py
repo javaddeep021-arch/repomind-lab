@@ -256,3 +256,38 @@ def test_from_file_wraps_missing_and_malformed_config_errors(tmp_path):
     malformed.write_text("{not-json", encoding="utf-8")
     with pytest.raises(ValueError, match="Invalid RepoMind config"):
         AnalysisConfig.from_file(malformed)
+
+
+def test_public_api_explicit_config_overrides_repository_config(tmp_path):
+    from repomind.api import analyze_repository
+
+    (tmp_path / "included.py").write_text("pass\n", encoding="utf-8")
+    (tmp_path / "ignored.py").write_text("pass\n", encoding="utf-8")
+    (tmp_path / "repomind.json").write_text(
+        '{"scan": {"include": ["ignored.py"]}}', encoding="utf-8"
+    )
+
+    result = analyze_repository(
+        tmp_path, AnalysisConfig(include_patterns=("included.py",))
+    )
+
+    assert [item.path.as_posix() for item in result.files] == ["included.py"]
+
+
+def test_public_api_rejects_invalid_config_type_before_analysis(tmp_path):
+    from repomind.api import analyze_repository
+
+    with pytest.raises(TypeError, match="config must be an AnalysisConfig"):
+        analyze_repository(tmp_path, config={"scan": {}})
+
+
+def test_public_api_reports_missing_and_non_directory_roots(tmp_path):
+    from repomind.api import analyze_repository
+
+    with pytest.raises(FileNotFoundError, match="does not exist"):
+        analyze_repository(tmp_path / "missing")
+
+    file_path = tmp_path / "source.py"
+    file_path.write_text("pass\n", encoding="utf-8")
+    with pytest.raises(NotADirectoryError, match="not a directory"):
+        analyze_repository(file_path)
