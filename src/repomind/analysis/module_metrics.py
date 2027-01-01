@@ -3,7 +3,7 @@ from __future__ import annotations
 from repomind.domain.models import Dependency, ModuleMetrics, SourceFile
 
 
-def _is_test_module(path: str) -> bool:
+def is_test_module(path: str) -> bool:
     """Keep test-only imports from distorting production coupling signals."""
     normalized = path.replace("\\", "/")
     parts = normalized.split("/")
@@ -19,7 +19,7 @@ def calculate_module_metrics(
     python_paths = {
         item.path.as_posix()
         for item in files
-        if item.language == "python" and not _is_test_module(item.path.as_posix())
+        if item.language == "python" and not is_test_module(item.path.as_posix())
     }
     incoming: dict[str, set[str]] = {path: set() for path in python_paths}
     outgoing: dict[str, set[str]] = {path: set() for path in python_paths}

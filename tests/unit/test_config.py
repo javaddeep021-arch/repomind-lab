@@ -161,3 +161,51 @@ def test_analysis_emits_dense_component_finding_from_config(tmp_path):
     findings = [item for item in result.findings if item.rule_id == "GRAPH001"]
     assert len(findings) == 1
     assert "density 100%" in findings[0].message
+
+
+def test_loads_and_validates_decomposition_thresholds(tmp_path):
+    path = tmp_path / "repomind.json"
+    path.write_text(
+        '{"decomposition": {"min_lines": 180, "min_top_level_symbols": 5, "min_complexity": 17}}',
+        encoding="utf-8",
+    )
+    config = AnalysisConfig.from_file(path)
+    assert config.decomposition_min_lines == 180
+    assert config.decomposition_min_top_level_symbols == 5
+    assert config.decomposition_min_complexity == 17
+    copied = config.with_cli_patterns()
+    assert copied.decomposition_min_lines == 180
+    assert copied.decomposition_min_top_level_symbols == 5
+    assert copied.decomposition_min_complexity == 17
+
+    for payload in (
+        '{"decomposition": {"min_lines": 0}}',
+        '{"decomposition": {"min_top_level_symbols": true}}',
+        '{"decomposition": {"min_complexity": -1}}',
+        '{"decomposition": []}',
+    ):
+        path.write_text(payload, encoding="utf-8")
+        with pytest.raises(ValueError, match="decomposition"):
+            AnalysisConfig.from_file(path)
+
+
+def test_analysis_emits_module_decomposition_candidate(tmp_path):
+    from repomind.api import analyze_repository
+
+    source = []
+    for function_name in ("first", "second"):
+        source.append(f"def {function_name}(value):")
+        for index in range(12):
+            source.extend([f"    if value == {index}:", "        value += 1"])
+        source.extend(["    return value", ""])
+    source.extend(["class First:", "    pass", "", "class Second:", "    pass"])
+    (tmp_path / "module.py").write_text("\n".join(source) + "\n" * 5, encoding="utf-8")
+    (tmp_path / "repomind.json").write_text(
+        '{"decomposition": {"min_lines": 10, "min_top_level_symbols": 4, "min_complexity": 10}}',
+        encoding="utf-8",
+    )
+
+    result = analyze_repository(tmp_path)
+    findings = [item for item in result.findings if item.rule_id == "MOD001"]
+    assert len(findings) == 1
+    assert findings[0].file_path == "module.py"

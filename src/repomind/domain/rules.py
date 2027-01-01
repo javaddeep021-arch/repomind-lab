@@ -42,6 +42,10 @@ RULES: dict[str, RuleDefinition] = {
         "PY002", "Python syntax error", Severity.WARNING,
         "A Python source file contains invalid syntax.",
     ),
+    "MOD001": RuleDefinition(
+        "MOD001", "Possible module decomposition candidate", Severity.WARNING,
+        "A large Python module has multiple top-level declarations and multiple complex top-level functions; review cohesion and possible extraction boundaries.",
+    ),
     "SIZE001": RuleDefinition(
         "SIZE001", "Oversized source module", Severity.WARNING,
         "A source file reaches the configured physical-line threshold; review its responsibilities.",

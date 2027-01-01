@@ -4,7 +4,7 @@ A lightweight, local-first tool for inspecting source-code repositories. It disc
 
 ## Project status
 
-Latest release: 0.14.0. See `CHANGELOG.md` for release notes.
+Latest release: 0.14.0 (0.15.0 is in development). See `CHANGELOG.md` for release notes.
 
 Implemented:
 - Source-file discovery with configurable excluded directories.
@@ -18,6 +18,7 @@ Implemented:
 - Configurable `COUPLING001` warnings for modules whose combined fan-in and fan-out reaches the configured threshold; high fan-in may be legitimate and should be reviewed in context.
 - Configurable `SIZE001` warnings for source files that reach a physical-line threshold, to help identify possible oversized modules without treating file length as proof of poor design.
 - Configurable `GRAPH001` warnings for large, dense strongly connected dependency groups; sparse cycles remain covered by `CYC001`.
+- Configurable `MOD001` decomposition candidates when a large Python module has several top-level declarations and multiple complex top-level functions; findings identify concrete extraction review points.
 - Cyclomatic complexity scores for synchronous and asynchronous Python functions and methods, calculated safely from AST.
 - JSON and Markdown complexity reports with low, moderate, high, and very high labels.
 - A transparent 0–100 analysis health indicator based on finding severity.
@@ -60,10 +61,15 @@ RepoMind loads an optional `repomind.json` from the repository root. Existing ar
       "graph": {
         "min_component_size": 3,
         "min_density": 0.5
+      },
+      "decomposition": {
+        "min_lines": 150,
+        "min_top_level_symbols": 4,
+        "min_complexity": 15
       }
     }
 
-`scan.include` is optional; when non-empty, only matching repository-relative paths are scanned. Exclude patterns take precedence. `excluded_dirs` controls directory names omitted during traversal, and `max_source_file_bytes` limits individual source files. Complexity thresholds are positive integers, with the error threshold greater than the warning threshold. Invalid configuration is reported as a CLI error (exit code 2). `size.warning_threshold_lines` controls the physical source-line count that triggers `SIZE001` (default: 500). `graph.min_component_size` and `graph.min_density` control `GRAPH001` (defaults: 3 modules and 0.5 directed-edge density). Density is unique internal directed edges divided by `n × (n − 1)`; the component must also be strongly connected. This distinguishes dense groups from sparse cycles reported by `CYC001`. It is a review heuristic; generated code or cohesive data-heavy modules may legitimately be large. `coupling.warning_threshold` controls the combined unique fan-in plus fan-out count that triggers `COUPLING001` (default: 8). This is a review heuristic, not a quality verdict: highly reused modules can legitimately have high fan-in. `repomind.example.json` is the complete starter template.
+`scan.include` is optional; when non-empty, only matching repository-relative paths are scanned. Exclude patterns take precedence. `excluded_dirs` controls directory names omitted during traversal, and `max_source_file_bytes` limits individual source files. Complexity thresholds are positive integers, with the error threshold greater than the warning threshold. Invalid configuration is reported as a CLI error (exit code 2). `size.warning_threshold_lines` controls the physical source-line count that triggers `SIZE001` (default: 500). `graph.min_component_size` and `graph.min_density` control `GRAPH001` (defaults: 3 modules and 0.5 directed-edge density). Density is unique internal directed edges divided by `n × (n − 1)`; the component must also be strongly connected. This distinguishes dense groups from sparse cycles reported by `CYC001`. It is a review heuristic; generated code or cohesive data-heavy modules may legitimately be large. `coupling.warning_threshold` controls the combined unique fan-in plus fan-out count that triggers `COUPLING001` (default: 8). This is a review heuristic, not a quality verdict: highly reused modules can legitimately have high fan-in. `decomposition.min_lines`, `decomposition.min_top_level_symbols`, and `decomposition.min_complexity` control `MOD001` (defaults: 150 physical lines, 4 top-level declarations, and 15 cyclomatic complexity). A finding requires all three signals plus at least two complex top-level functions; it names the functions and their locations as review points. This is a conservative heuristic, not proof that the functions lack cohesion or should be split. `repomind.example.json` is the complete starter template.
 
 The architecture layer list is ordered from innermost to outermost. A layer may depend on itself or any earlier layer, but not on a later layer. RepoMind reports an `ARCH001` warning when an internal Python dependency points outward, and a `CYC001` warning for circular dependencies. `ARCH001` was previously also used for cycles; cycle findings now use `CYC001`. JSON reports use schema version 1 and distinguish raw `imports` from resolved internal `dependencies` (`raw_imports` remains a compatibility alias in Python). Files that do not belong to a configured layer are ignored. If no configuration file defines architecture layers, architecture checks are disabled.
 

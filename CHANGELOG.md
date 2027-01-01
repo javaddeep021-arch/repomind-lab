@@ -4,6 +4,7 @@ All notable RepoMind changes are documented here.
 
 ## [Unreleased]
 
+- Add configurable `MOD001` recommendations for reviewing module decomposition boundaries, including concrete function names, source lines, and complexity scores.
 - Explore optional Git history analysis and additional language analyzers.
 
 ## [0.14.0] — 2027-01-01

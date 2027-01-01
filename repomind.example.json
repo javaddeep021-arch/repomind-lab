@@ -22,5 +22,10 @@
   "graph": {
     "min_component_size": 3,
     "min_density": 0.5
+  },
+  "decomposition": {
+    "min_lines": 150,
+    "min_top_level_symbols": 4,
+    "min_complexity": 15
   }
 }
