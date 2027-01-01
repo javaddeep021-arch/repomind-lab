@@ -6,6 +6,7 @@ from typing import Protocol
 from repomind.api import analyze_repository
 from repomind.analysis.baseline import compare_with_baseline, load_baseline
 from repomind.domain.config import AnalysisConfig
+from repomind.infrastructure.git_history import analyze_git_history
 from repomind.reporting.dependency_graph import render_dependency_graph_dot
 from repomind.reporting.markdown import render_markdown_report
 from repomind.reporting.html import render_html_report
@@ -20,6 +21,8 @@ def build_parser() -> argparse.ArgumentParser:
     analyze.add_argument("path", nargs="?", default=".")
     analyze.add_argument("--json", action="store_true", help="Print JSON.")
     analyze.add_argument("--baseline", metavar="FILE", help="Compare against a previous RepoMind JSON report.")
+    analyze.add_argument("--git-history", action="store_true", help="Include committed Git churn from the last 90 days.")
+    analyze.add_argument("--git-history-days", type=int, default=90, metavar="DAYS", help="Git history window in days (default: 90).")
     analyze.add_argument("--config", metavar="FILE", help="Load versioned analysis options from a JSON file.")
     analyze.add_argument("--include", dest="include_patterns", action="append", default=[], metavar="GLOB", help="Include paths matching GLOB (repeatable).")
     analyze.add_argument("--exclude", dest="exclude_patterns", action="append", default=[], metavar="GLOB", help="Exclude paths matching GLOB (repeatable).")
@@ -131,6 +134,13 @@ def print_text_report(args: argparse.Namespace, result, context: ReportContext, 
         print(f"  [{finding.severity}] {finding.rule_id} {finding.file_path}{location}: {finding.message}")
     if not context.languages:
         print("No supported source files found.")
+    if getattr(args, "git_history", False):
+        history = args.git_history_summary
+        print(f"Git history (last {history.since_days} days):")
+        print(f"  Commits: {history.commit_count}; files changed: {history.files_changed}")
+        print(f"  Churn: +{history.additions} / -{history.deletions} lines")
+        for item in history.hotspots:
+            print(f"  {item.path}: {item.commits} commits, +{item.additions}/-{item.deletions} lines")
     if baseline_comparison is not None:
         delta = baseline_comparison["health_score_delta"]
         sign = "+" if delta > 0 else ""
@@ -154,6 +164,15 @@ def main() -> int:
         print(f"error: {error}")
         return 2
 
+    git_history = None
+    if args.git_history:
+        try:
+            git_history = analyze_git_history(args.path, args.git_history_days)
+        except ValueError as error:
+            print(f"error: {error}")
+            return 2
+        args.git_history_summary = git_history
+
     context = build_report_context(result, args.path)
     baseline_comparison = None
     if args.baseline:
@@ -170,6 +189,17 @@ def main() -> int:
         report = build_json_report(args, result, context)
         if baseline_comparison is not None:
             report["baseline_comparison"] = baseline_comparison
+        if git_history is not None:
+            report["git_history"] = {
+                "since_days": git_history.since_days, "commit_count": git_history.commit_count,
+                "files_changed": git_history.files_changed, "additions": git_history.additions,
+                "deletions": git_history.deletions,
+                "hotspots": [
+                    {"path": item.path, "commits": item.commits, "additions": item.additions,
+                     "deletions": item.deletions, "changed_lines": item.changed_lines}
+                    for item in git_history.hotspots
+                ],
+            }
         print(json.dumps(report, indent=2))
         return 0
     print_text_report(args, result, context, baseline_comparison)
