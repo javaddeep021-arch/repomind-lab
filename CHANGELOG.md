@@ -38,6 +38,17 @@ All notable RepoMind changes are documented here.
 
 ## [Unreleased]
 
+### Changed
+- Document the public `analyze_repository` API contract, including configuration precedence and read-only behavior.
+- Reject invalid public API configuration objects with a clear `TypeError` before analysis starts.
+- Split CLI orchestration from report presentation and extract focused helpers for analysis, Git history, and comparisons.
+- Decompose text report sections into dedicated printers; CLI self-analysis now reports zero findings.
+
+### Added
+- Introduce provider-neutral contracts for independent model reviews and deterministic multi-reviewer finding consensus.
+- Reject duplicate reviewer identities before adapter calls, validate agreement thresholds up front, and verify returned identities match configured reviewers.
+- Prevent a single reviewer from inflating agreement through duplicate findings; keep the review foundation network-free, with provider adapters and explicit source-sharing controls deferred.
+
 - Explore richer historical metrics, trend visualizations, and additional language analyzers.
 
 ## [0.16.0] — 2027-01-01
