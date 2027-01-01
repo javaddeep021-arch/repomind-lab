@@ -4,7 +4,7 @@ A lightweight, local-first tool for inspecting source-code repositories. It disc
 
 ## Project status
 
-Latest release: 0.14.0 (0.15.0 is in development). See `CHANGELOG.md` for release notes.
+Latest release: 0.15.0. See `CHANGELOG.md` for release notes. See `CHANGELOG.md` for release notes.
 
 Implemented:
 - Source-file discovery with configurable excluded directories.
