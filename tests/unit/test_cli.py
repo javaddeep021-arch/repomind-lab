@@ -185,3 +185,41 @@ def test_json_report_separates_raw_imports_and_internal_dependencies(tmp_path, m
     assert len(report["dependencies"]) == 1
     assert report["unresolved_import_count"] == 1
     assert report["unresolved_imports"][0]["target"] == "core.missing"
+
+
+def test_cli_baseline_comparison_is_included_in_json(tmp_path, monkeypatch, capsys):
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps({
+        "schema_version": 1,
+        "health_score": 90,
+        "findings": [{
+            "rule_id": "CYC001", "message": "old cycle", "file_path": "old.py",
+            "line": 1, "severity": "warning",
+        }],
+    }), encoding="utf-8")
+    (tmp_path / "sample.py").write_text("value = 1\n", encoding="utf-8")
+    monkeypatch.setattr("sys.argv", [
+        "repomind", "analyze", str(tmp_path), "--baseline", str(baseline), "--json"
+    ])
+
+    assert main() == 0
+    report = json.loads(capsys.readouterr().out)
+    comparison = report["baseline_comparison"]
+    assert comparison["new_finding_count"] == 0
+    assert comparison["resolved_finding_count"] == 1
+    assert comparison["health_score_delta"] == 10
+
+
+def test_cli_invalid_baseline_fails_before_writing_reports(tmp_path, monkeypatch, capsys):
+    (tmp_path / "sample.py").write_text("pass\n", encoding="utf-8")
+    baseline = tmp_path / "invalid.json"
+    baseline.write_text('{"schema_version": 99, "health_score": 90, "findings": []}', encoding="utf-8")
+    output = tmp_path / "report.md"
+    monkeypatch.setattr("sys.argv", [
+        "repomind", "analyze", str(tmp_path), "--baseline", str(baseline),
+        "--markdown", str(output),
+    ])
+
+    assert main() == 2
+    assert not output.exists()
+    assert "Unsupported baseline schema_version" in capsys.readouterr().out

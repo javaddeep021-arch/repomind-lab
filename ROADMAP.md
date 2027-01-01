@@ -33,7 +33,7 @@ This roadmap is provisional and will be refined as the project is tested on real
 - [x] Generate Markdown reports.
 - [x] Export dependency graphs as Graphviz DOT.
 - [x] Add include/exclude patterns.
-- [ ] Add baseline comparison.
+- [x] Add baseline comparison.
 - [x] Document performance and supported-language limits.
 
 ## Milestone 0.5 — Analysis contracts and reliability
@@ -45,7 +45,7 @@ This roadmap is provisional and will be refined as the project is tested on real
 - [x] Harden src-layout, namespace-package, duplicate-module, and relative-import resolution.
 - [x] Add shared report context and lazy format renderers.
 - [x] Add CI matrix, integration coverage, and a core coverage gate.
-- [ ] Add baseline comparison.
+- [x] Add baseline comparison.
 - [ ] Report oversized modules and highly connected components.
 
 ## Later exploration

@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Protocol
 
 from repomind.api import analyze_repository
+from repomind.analysis.baseline import compare_with_baseline, load_baseline
 from repomind.domain.config import AnalysisConfig
 from repomind.reporting.dependency_graph import render_dependency_graph_dot
 from repomind.reporting.markdown import render_markdown_report
@@ -18,6 +19,7 @@ def build_parser() -> argparse.ArgumentParser:
     analyze = subparsers.add_parser("analyze", help="Scan source files.")
     analyze.add_argument("path", nargs="?", default=".")
     analyze.add_argument("--json", action="store_true", help="Print JSON.")
+    analyze.add_argument("--baseline", metavar="FILE", help="Compare against a previous RepoMind JSON report.")
     analyze.add_argument("--config", metavar="FILE", help="Load versioned analysis options from a JSON file.")
     analyze.add_argument("--include", dest="include_patterns", action="append", default=[], metavar="GLOB", help="Include paths matching GLOB (repeatable).")
     analyze.add_argument("--exclude", dest="exclude_patterns", action="append", default=[], metavar="GLOB", help="Exclude paths matching GLOB (repeatable).")
@@ -103,7 +105,7 @@ def build_json_report(args: argparse.Namespace, result, context: ReportContext) 
     return report
 
 
-def print_text_report(args: argparse.Namespace, result, context: ReportContext) -> None:
+def print_text_report(args: argparse.Namespace, result, context: ReportContext, baseline_comparison=None) -> None:
     print(f"RepoMind analysis: {context.root}")
     print(f"Source files: {len(result.files)}")
     print(f"Total lines:  {context.total_lines}")
@@ -120,6 +122,13 @@ def print_text_report(args: argparse.Namespace, result, context: ReportContext) 
         print(f"  [{finding.severity}] {finding.rule_id} {finding.file_path}{location}: {finding.message}")
     if not context.languages:
         print("No supported source files found.")
+    if baseline_comparison is not None:
+        delta = baseline_comparison["health_score_delta"]
+        sign = "+" if delta > 0 else ""
+        print("Baseline comparison:")
+        print(f"  New findings: {baseline_comparison['new_finding_count']}")
+        print(f"  Resolved findings: {baseline_comparison['resolved_finding_count']}")
+        print(f"  Health score change: {sign}{delta} ({baseline_comparison['previous_health_score']} -> {baseline_comparison['current_health_score']})")
 
 
 def main() -> int:
@@ -137,14 +146,24 @@ def main() -> int:
         return 2
 
     context = build_report_context(result, args.path)
+    baseline_comparison = None
+    if args.baseline:
+        try:
+            baseline = load_baseline(args.baseline)
+            baseline_comparison = compare_with_baseline(result, context.health_score, baseline)
+        except ValueError as error:
+            print(f"error: {error}")
+            return 2
     write_status = write_requested_reports(args, result, context)
     if write_status:
         return write_status
     if args.json:
         report = build_json_report(args, result, context)
+        if baseline_comparison is not None:
+            report["baseline_comparison"] = baseline_comparison
         print(json.dumps(report, indent=2))
         return 0
-    print_text_report(args, result, context)
+    print_text_report(args, result, context, baseline_comparison)
     return 0
 
 
